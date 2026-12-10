@@ -861,7 +861,8 @@ function autoLogistica(){
   if(!atual.modManual){$('modalidade').value=(!grande&&tax<=LIM_FRAC.kg&&c.vol<=LIM_FRAC.m3)?'fracionada':'lotacao';aplicarModalidade()}
   if(!atual.veicManual){const L=[...db.veiculos].sort(ordemV(c.tipo));
     const v=L.find(x=>!naoCabe(x,c).length),ok=carrocAceitas(c.tipo);
-    const V=v||[...L].reverse().find(x=>ok.includes(x.carroceria||'bau'))||L[L.length-1];
+    // nenhum cabe: o menor que leva o peso e o volume (a peça grande vira aviso), nunca o maior da lista
+    const V=v||L.find(x=>!naoCabe(x,{...c,peca:null}).length)||[...L].reverse().find(x=>ok.includes(x.carroceria||'bau'))||L[L.length-1];
     atual.semVeic=!v;if(V){$('veiculo').value=V.id;atual.veic=null}}
 }
 const ICO_CAM='<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 6h13v10H1z"/><path d="M14 9h4l3 3v4h-7z"/><circle cx="5.5" cy="17.5" r="1.8"/><circle cx="17.5" cy="17.5" r="1.8"/></svg>';
@@ -872,8 +873,13 @@ function infoVeiculo(){
   if(!v)return null;
   const m3=m3V(v),ok=carrocAceitas(c.tipo);
   const lista=[...db.veiculos].filter(x=>ok.includes(x.carroceria||'bau')).sort(ordemV(c.tipo)),i=lista.findIndex(x=>x.id===v.id);
-  if(i>0&&!atual.veicManual){const m=naoCabe(lista[i-1],c);if(m.length)N.push(['',`Por que não um menor? ${esc(lista[i-1].nome)}: ${esc(m[0])}.`])}
-  const mv=naoCabe(v,c);
+  // peça maior que o piso de qualquer veículo: avisa uma vez e não culpa cada caminhão por isso
+  const maxC=Math.max(0,...db.veiculos.map(x=>num(x.comp))),gPeca=c.peca?Math.max(c.peca[0],c.peca[1]):0,longa=maxC&&gPeca>maxC;
+  const semPiso=M=>longa?M.filter(m=>!m.includes('não cabe no piso')):M;
+  if(i>0&&!atual.veicManual){const m=semPiso(naoCabe(lista[i-1],c));if(m.length)N.push(['',`Por que não um menor? ${esc(lista[i-1].nome)}: ${esc(m[0])}.`])}
+  if(longa)N.push(['n-err',`Volume de ${n1(gPeca)} m de comprimento é maior que o piso de qualquer veículo da lista (até ${n1(maxC)} m). Confira a medida. Se estiver certa, precisa de carreta extensiva com AET do DNIT.`]);
+  if(c.peso&&c.vol&&c.peso/c.vol>8000)N.push(['n-err',`Peso e medidas não batem: ${c.peso.toLocaleString('pt-BR')} kg em ${n1(c.vol)} m³ dá ${Math.round(c.peso/c.vol).toLocaleString('pt-BR')} kg por m³, mais pesado que aço maciço. Confira o peso, as medidas e a quantidade de volumes.`]);
+  const mv=semPiso(naoCabe(v,c));
   if(mv.length){const maior=lista[lista.length-1]||v,vm=m3V(maior);
     const viagens=Math.max(c.peso&&maior.cap?Math.ceil(c.peso/maior.cap):1,c.vol&&vm?Math.ceil(c.vol/(vm*APROV)):1);
     N.push(['n-err',`Atenção: ${esc(mv.join('; '))}.${viagens>1?` Divida em cerca de ${viagens} viagens ou`:''} troque o veículo em "Mais opções".`])}
