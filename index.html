@@ -1574,7 +1574,8 @@ $('status').innerHTML=STATUS.map(x=>`<option>${x}</option>`).join('');
 $('filtroStatus').innerHTML='<option value="">Todos os status</option>'+STATUS.map(x=>`<option>${x}</option>`).join('');
 $('tipoCarga').innerHTML=Object.keys(ANTT.tabela).map(t=>`<option>${esc(t)}</option>`).join('');
 renderEmp();preencherSelects();novoOrc();
-nuvemIniciar();
+// MODO TESTE (site publicado): sem login e sem banco; os dados ficam só neste navegador.
+estadoNuvem('🧪 Modo teste · dados só neste navegador','');
 </script>
 </body>
 </html>
