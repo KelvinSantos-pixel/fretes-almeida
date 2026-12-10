@@ -821,14 +821,21 @@ $('mFormaPag').onchange=atualizar;
 $('veiculo').onchange=()=>{atual.veic=null;atual.veicManual=true;atualizar()};
 $('mdEmp').onchange=()=>{autoLogistica();atualizar()};
 $('volume').addEventListener('change',()=>{if(!$('volume').value){atual.volManual=false;const v=cubMedidas();if(v){$('volume').value=v;autoLogistica();atualizar()}}}); // apagou a cubagem do cliente: volta a calculada
-const LIM_FRAC={kg:1000,m3:5}; // até aqui a carga vai junto com outras (fracionada)
+const LIM_FRAC={kg:1000,m3:5,comp:3}; // até aqui a carga vai junto com outras (fracionada); peça com mais de 3 m vai em lotação
 const CARROC={bau:'Baú/sider',sider:'Sider',aberta:'Carga seca aberta',graneleiro:'Graneleiro',basculante:'Basculante',frigo:'Baú frigorífico',tanque:'Tanque',tanqueP:'Tanque pressurizado',conteiner:'Porta-contêiner',prancha:'Prancha'};
 // carrocerias que atendem cada tipo de carga da tabela ANTT (perigosa usa a mesma do tipo base)
 const CARROC_TIPO={'carga geral':['bau','sider','aberta'],'neogranel':['aberta','sider','graneleiro','bau'],'granel sólido':['graneleiro','basculante'],'granel líquido':['tanque'],'frigorificada ou aquecida':['frigo'],'conteinerizada':['conteiner'],'carga granel pressurizada':['tanqueP']};
 const APROV=0.85;      // parte do volume do baú que se aproveita de verdade (sobra entre volumes)
 const ALT_PISO=1.4;    // altura média do piso da carroceria até o chão (m), para checar o limite de 4,40 m
 function carrocAceitas(tipo){const t=normTipo(tipo).toLowerCase().replace(/^perigosa \((.*)\)$/,'$1');return CARROC_TIPO[t]||Object.keys(CARROC)}
-const m3V=v=>num(v.comp)&&num(v.larg)&&num(v.alt)?(num(v.caixas)||1)*v.comp*v.larg*v.alt:num(v.m3);
+// medidas do veículo; a que falta no cadastro é estimada: comprimento do irmão de mesmo porte (mesma 1ª palavra do nome,
+// eixos e caixas, ex.: "Toco carga seca" usa o "Toco baú"); carroceria aberta usa a largura legal e a altura até 4,40 m
+function dimV(v){const aberta=['aberta','prancha'].includes(v.carroceria),p=x=>String(x.nome||'').trim().split(/\s+/)[0].toLowerCase();
+  let comp=num(v.comp);
+  if(!comp){const irm=db.veiculos.filter(x=>x.id!==v.id&&num(x.comp)&&p(x)===p(v)&&num(x.eixos)===num(v.eixos)&&(num(x.caixas)||1)===(num(v.caixas)||1));
+    comp=irm.length?Math.max(...irm.map(x=>num(x.comp))):0}
+  return{comp,larg:num(v.larg)||(aberta?2.45:0),alt:num(v.alt)||(aberta?4.4-ALT_PISO:0)}}
+const m3V=v=>{const d=dimV(v);return d.comp&&d.larg&&d.alt?(num(v.caixas)||1)*d.comp*d.larg*d.alt:num(v.m3)};
 const cubMedidas=()=>{const m=['mdC','mdL','mdA','mdQ'].map(x=>num($(x).value));return m[0]&&m[1]&&m[2]?Math.round(m[0]*m[1]*m[2]*(m[3]||1)/1e4)/100:0};
 function cargaForm(){const c=num($('mdC').value)/100,l=num($('mdL').value)/100,a=num($('mdA').value)/100;
   return{peso:num($('peso').value),vol:num($('volume').value),peca:c&&l&&a?[c,l,a]:null,qtd:num($('mdQ').value)||1,empilha:$('mdEmp').checked,tipo:$('tipoCarga').value}}
@@ -837,7 +844,7 @@ function naoCabe(v,c){const M=[];
   if(!carrocAceitas(c.tipo).includes(v.carroceria||'bau'))M.push(`carroceria ${CARROC[v.carroceria]||v.carroceria} não serve para ${normTipo(c.tipo)}`);
   if(num(v.cap)&&c.peso>num(v.cap))M.push(`leva até ${num(v.cap).toLocaleString('pt-BR')} kg`);
   const m3=m3V(v);if(m3&&c.vol>m3*APROV)M.push(`cabem cerca de ${n1(m3*APROV)} m³ úteis`);
-  const aberta=['aberta','prancha'].includes(v.carroceria);v={...v,larg:num(v.larg)||(aberta?2.45:0),alt:num(v.alt)||(aberta?4.4-ALT_PISO:0)}; // aberta: largura legal 2,60 m externa e altura até 4,40 m
+  v={...v,...dimV(v)}; // aberta: largura legal 2,60 m externa e altura até 4,40 m; comprimento que falta vem do irmão de mesmo porte
   if(c.peca&&num(v.comp)&&num(v.larg)){const[g,p]=[c.peca[0],c.peca[1]].sort((x,y)=>y-x);
     if(g>v.comp||p>v.larg)M.push(`volume de ${n1(g)} × ${n1(p)} m não cabe no piso de ${n1(v.comp)} × ${n1(v.larg)} m`);
     else if(num(v.alt)&&c.peca[2]>v.alt)M.push(`volume de ${n1(c.peca[2])} m de altura não cabe (até ${n1(v.alt)} m)`);
@@ -845,7 +852,10 @@ function naoCabe(v,c){const M=[];
        cab=Math.max(Math.floor(v.comp/g)*Math.floor(v.larg/p),Math.floor(v.comp/p)*Math.floor(v.larg/g))*(num(v.caixas)||1)*camadas;
       if(c.qtd>cab)M.push(`cabem ${cab} volumes ${c.empilha?'empilhados':'sem empilhar'}`)}}
   return M}
-const ordemV=tipo=>{const ok=carrocAceitas(tipo),pr=v=>{const i=ok.indexOf(v.carroceria||'bau');return i<0?99:i};return(a,b)=>num(a.cap)-num(b.cap)||pr(a)-pr(b)};
+const ordemV=tipo=>{const ok=carrocAceitas(tipo),pr=v=>{const i=ok.indexOf(v.carroceria||'bau');return i<0?99:i};  const tam=v=>dimV(v).comp*(num(v.caixas)||1)||99;
+  // o piso ANTT (o custo) sobe com os eixos: o de menos eixos que cabe vem primeiro; nos mesmos eixos, a carroceria mais
+  // indicada para a carga (baú antes de aberta na carga geral), depois o veículo menor (bitruck antes de carreta 2S2)
+  return(a,b)=>(num(a.eixos)||2)-(num(b.eixos)||2)||pr(a)-pr(b)||tam(a)-tam(b)||num(a.cap)-num(b.cap)};
 function renderCub(){
   const c=cargaForm();
   {const vm=cubMedidas(),f=x=>String(x).replace('.',',');
@@ -857,12 +867,14 @@ function autoLogistica(){
   const c=cargaForm(),tax=Math.max(c.peso,c.vol*(num(db.frac.fator)||300));
   renderCub();
   if(!tax)return;
-  const grande=c.peca&&([...c.peca].slice(0,2).sort((x,y)=>x-y)[0]>2.6||c.peca[2]+ALT_PISO>4.4);
+  const grande=c.peca&&([...c.peca].slice(0,2).sort((x,y)=>x-y)[0]>2.6||c.peca[2]+ALT_PISO>4.4||Math.max(c.peca[0],c.peca[1])>LIM_FRAC.comp);
   if(!atual.modManual){$('modalidade').value=(!grande&&tax<=LIM_FRAC.kg&&c.vol<=LIM_FRAC.m3)?'fracionada':'lotacao';aplicarModalidade()}
   if(!atual.veicManual){const L=[...db.veiculos].sort(ordemV(c.tipo));
     const v=L.find(x=>!naoCabe(x,c).length),ok=carrocAceitas(c.tipo);
-    // nenhum cabe: o menor que leva o peso e o volume (a peça grande vira aviso), nunca o maior da lista
-    const V=v||L.find(x=>!naoCabe(x,{...c,peca:null}).length)||[...L].reverse().find(x=>ok.includes(x.carroceria||'bau'))||L[L.length-1];
+    // nenhum cabe por causa da peça: o de menos eixos que leva o peso e o volume (a peça vira aviso), nunca o maior da lista;
+    // entre os de mesmos eixos, prefere carroceria aberta, onde peça comprida ou larga ainda pode ir com AET
+    const C=v?[]:L.filter(x=>!naoCabe(x,{...c,peca:null}).length),e0=C.length?num(C[0].eixos):0;
+    const V=v||C.find(x=>num(x.eixos)===e0&&['aberta','prancha'].includes(x.carroceria))||C[0]||[...L].reverse().find(x=>ok.includes(x.carroceria||'bau'))||L[L.length-1];
     atual.semVeic=!v;if(V){$('veiculo').value=V.id;atual.veic=null}}
 }
 const ICO_CAM='<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 6h13v10H1z"/><path d="M14 9h4l3 3v4h-7z"/><circle cx="5.5" cy="17.5" r="1.8"/><circle cx="17.5" cy="17.5" r="1.8"/></svg>';
@@ -875,17 +887,18 @@ function infoVeiculo(){
   const lista=[...db.veiculos].filter(x=>ok.includes(x.carroceria||'bau')).sort(ordemV(c.tipo)),i=lista.findIndex(x=>x.id===v.id);
   // peça maior que o piso de qualquer veículo: avisa uma vez e não culpa cada caminhão por isso
   const maxC=Math.max(0,...db.veiculos.map(x=>num(x.comp))),gPeca=c.peca?Math.max(c.peca[0],c.peca[1]):0,longa=maxC&&gPeca>maxC;
-  const semPiso=M=>longa?M.filter(m=>!m.includes('não cabe no piso')):M;
+  const excede=c.peca&&([...c.peca].slice(0,2).sort((x,y)=>x-y)[0]>2.6||c.peca[2]+ALT_PISO>4.4); // o aviso de carga excedente já explica
+  const semPiso=M=>longa||excede?M.filter(m=>!m.includes('não cabe')):M;
   if(i>0&&!atual.veicManual){const m=semPiso(naoCabe(lista[i-1],c));if(m.length)N.push(['',`Por que não um menor? ${esc(lista[i-1].nome)}: ${esc(m[0])}.`])}
   if(longa)N.push(['n-err',`Volume de ${n1(gPeca)} m de comprimento é maior que o piso de qualquer veículo da lista (até ${n1(maxC)} m). Confira a medida. Se estiver certa, precisa de carreta extensiva com AET do DNIT.`]);
   if(c.peso&&c.vol&&c.peso/c.vol>8000)N.push(['n-err',`Peso e medidas não batem: ${c.peso.toLocaleString('pt-BR')} kg em ${n1(c.vol)} m³ dá ${Math.round(c.peso/c.vol).toLocaleString('pt-BR')} kg por m³, mais pesado que aço maciço. Confira o peso, as medidas e a quantidade de volumes.`]);
   const mv=semPiso(naoCabe(v,c));
   if(mv.length){const maior=lista[lista.length-1]||v,vm=m3V(maior);
     const viagens=Math.max(c.peso&&maior.cap?Math.ceil(c.peso/maior.cap):1,c.vol&&vm?Math.ceil(c.vol/(vm*APROV)):1);
-    N.push(['n-err',`Atenção: ${esc(mv.join('; '))}.${viagens>1?` Divida em cerca de ${viagens} viagens ou`:''} troque o veículo em "Mais opções".`])}
+    N.push(['n-err',`Atenção: ${esc(mv.join('; '))}.${viagens>1?` Divida em cerca de ${viagens} viagens ou troque`:' Troque'} o veículo em "Mais opções".`])}
   if(v.carroceria==='aberta')N.push(['','Carroceria aberta: a carga vai coberta com lona e bem amarrada. Para carga que não pode molhar, prefira baú.']);
   if(v.aet)N.push(['n-al','Rodotrem só roda com AET do DNIT (de dia, até 80 km/h). Confira se o terceiro tem a autorização.']);
-  if(c.peca&&([...c.peca].slice(0,2).sort((x,y)=>x-y)[0]>2.6||c.peca[2]+ALT_PISO>4.4))
+  if(excede)
     N.push(['n-err','Carga excedente: mais de 2,60 m de largura ou passando de 4,40 m de altura no caminhão. Precisa de AET do DNIT, prancha e às vezes escolta.']);
   return{v,m3,pp:c.peso&&v.cap?Math.round(c.peso/v.cap*100):0,pv:c.vol&&m3?Math.round(c.vol/(m3*APROV)*100):0,N}}
 function cidadeValida(pref){const c=$(pref+'Cidade').value.trim();if(!c||!$(pref+'Uf').value)return false;
