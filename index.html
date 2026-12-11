@@ -1021,14 +1021,14 @@ const APROV=0.85;      // parte do volume do baú que se aproveita de verdade (s
 const ALT_PISO=1.4;    // altura média do piso da carroceria até o chão (m), para checar o limite de 4,40 m
 // peças soltas (Neogranel): o tipo de peça decide a carroceria. Graneleiro fica só para grãos e granel.
 // prancha entra por último: só quando a peça não cabe na altura da carga seca (o de menos eixos vem antes)
-const SUB_LOTE={chapas:{t:'Chapas, perfis, tubos ou madeira',c:['aberta','sider','bau','prancha']},
+const SUB_LOTE={chapas:{t:'Chapas, perfis, tubos ou madeira',c:['aberta','sider','prancha']},
   bobinas:{t:'Bobinas de aço',c:['aberta','sider','prancha']},
   estruturas:{t:'Tanques e estruturas grandes',c:['aberta','prancha']},
   maquinas:{t:'Tratores, máquinas e veículos',c:['aberta','prancha']}};
 const subLote=()=>($('subLote')&&SUB_LOTE[$('subLote').value])?$('subLote').value:'chapas';
 function carrocAceitas(tipo){const t=normTipo(tipo).toLowerCase().replace(/^perigosa \((.*)\)$/,'$1');
   if(t==='neogranel')return SUB_LOTE[subLote()].c;return CARROC_TIPO[t]||Object.keys(CARROC)}
-const pisoV=v=>num(v.piso)||(['aberta','prancha'].includes(v.carroceria)?ALT_PISO:0); // altura do piso até o chão (m)
+const pisoV=v=>num(v.piso)||(v.carroceria==='aberta'?ALT_PISO:0); // altura do piso até o chão (m); prancha sem piso cadastrado = sem fonte, não confere a altura
 // menor altura de piso entre os veículos que servem para a carga: até onde a peça pode ir sem passar de 4,40 m
 const pisoMin=tipo=>Math.min(ALT_PISO,...db.veiculos.filter(v=>carrocAceitas(tipo).includes(v.carroceria)&&num(v.piso)).map(v=>num(v.piso)));
 // medidas do veículo; a que falta no cadastro é estimada: comprimento do irmão de mesmo porte (mesma 1ª palavra do nome,
@@ -1037,7 +1037,7 @@ function dimV(v){const aberta=['aberta','prancha'].includes(v.carroceria),p=x=>S
   let comp=num(v.comp);
   if(!comp){const irm=db.veiculos.filter(x=>x.id!==v.id&&num(x.comp)&&p(x)===p(v)&&num(x.eixos)===num(v.eixos)&&(num(x.caixas)||1)===(num(v.caixas)||1));
     comp=irm.length?Math.max(...irm.map(x=>num(x.comp))):0}
-  return{comp,larg:num(v.larg)||(aberta?2.6:0),alt:num(v.alt)||(aberta?4.4-pisoV(v):0)}}
+  return{comp,larg:num(v.larg)||(aberta?2.6:0),alt:num(v.alt)||(aberta&&pisoV(v)?4.4-pisoV(v):0)}}
 const m3V=v=>{const d=dimV(v);return d.comp&&d.larg&&d.alt?(num(v.caixas)||1)*d.comp*d.larg*d.alt:num(v.m3)};
 const cubMedidas=()=>{const m=['mdC','mdL','mdA','mdQ'].map(x=>num($(x).value));return m[0]&&m[1]&&m[2]?Math.round(m[0]*m[1]*m[2]*(m[3]||1)*100)/100:0}; // medidas em metros
 const m2=x=>num(x).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -1050,10 +1050,11 @@ function naoCabe(v,c){const M=[];
   if(num(v.cap)&&c.peso>num(v.cap))M.push(`leva até ${num(v.cap).toLocaleString('pt-BR')} kg`);
   const m3=m3V(v);if(m3&&c.vol>m3*APROV)M.push(`cabem cerca de ${n1(m3*APROV)} m³ úteis`);
   v={...v,...dimV(v)}; // aberta: largura legal 2,60 m externa e altura até 4,40 m; comprimento que falta vem do irmão de mesmo porte
-  if(c.peca&&num(v.comp)&&num(v.larg)){const[g,p]=[c.peca[0],c.peca[1]].sort((x,y)=>y-x);
-    if(g>v.comp||p>v.larg)M.push(`volume de ${n1(g)} × ${n1(p)} m não cabe no piso de ${n1(v.comp)} × ${n1(v.larg)} m`);
+  if(c.peca&&num(v.larg)){const[g,p]=[c.peca[0],c.peca[1]].sort((x,y)=>y-x); // sem comprimento cadastrado (prancha): confere largura e altura
+    if(num(v.comp)&&(g>v.comp||p>v.larg))M.push(`volume de ${n1(g)} × ${n1(p)} m não cabe no piso de ${n1(v.comp)} × ${n1(v.larg)} m`);
+    else if(!num(v.comp)&&p>v.larg)M.push(`volume de ${n1(p)} m de largura não cabe (até ${n1(v.larg)} m)`);
     else if(num(v.alt)&&c.peca[2]>v.alt)M.push(`volume de ${n1(c.peca[2])} m de altura não cabe (até ${n1(v.alt)} m)`);
-    else{const camadas=c.empilha&&num(v.alt)?Math.max(1,Math.floor(v.alt/c.peca[2])):1,
+    else if(num(v.comp)){const camadas=c.empilha&&num(v.alt)?Math.max(1,Math.floor(v.alt/c.peca[2])):1,
        cab=Math.max(Math.floor(v.comp/g)*Math.floor(v.larg/p),Math.floor(v.comp/p)*Math.floor(v.larg/g))*(num(v.caixas)||1)*camadas;
       if(c.qtd>cab)M.push(`cabem ${cab} volumes ${c.empilha?'empilhados':'sem empilhar'}`)}}
   return M}
@@ -1082,7 +1083,11 @@ function autoLogistica(){
     const C0=v?[]:L.filter(x=>!naoCabe(x,{...c,peca:null}).length),g=c.peca?Math.max(c.peca[0],c.peca[1]):0,
       C1=C0.filter(x=>!g||dimV(x).comp>=g),cMax=Math.max(0,...C0.map(x=>dimV(x).comp)),
       C=C1.length?C1:C0.filter(x=>dimV(x).comp===cMax),e0=C.length?num(C[0].eixos):0;
-    const V=v||C.find(x=>num(x.eixos)===e0&&['aberta','prancha'].includes(x.carroceria))||C[0]||[...L].reverse().find(x=>ok.includes(x.carroceria||'bau'))||L[L.length-1];
+    // carga excedente
+    // (passa de 2,60 m de largura ou de 4,40 m de altura até no piso mais baixo): vai de prancha com AET, a mais barata que leva o peso
+    const exc=c.peca&&ok.includes('prancha')&&([...c.peca].slice(0,2).sort((x,y)=>x-y)[0]>2.6||c.peca[2]+pisoMin(c.tipo)>4.4),
+      P=exc?L.filter(x=>x.carroceria==='prancha'&&!naoCabe(x,{...c,peca:null}).length):[];
+    const V=P[0]||v||C.find(x=>num(x.eixos)===e0&&['aberta','prancha'].includes(x.carroceria))||C[0]||[...L].reverse().find(x=>ok.includes(x.carroceria||'bau'))||L[L.length-1];
     atual.semVeic=!v;if(V){$('veiculo').value=V.id;atual.veic=null}}
 }
 const ICO_CAM='<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 6h13v10H1z"/><path d="M14 9h4l3 3v4h-7z"/><circle cx="5.5" cy="17.5" r="1.8"/><circle cx="17.5" cy="17.5" r="1.8"/></svg>';
@@ -1105,13 +1110,13 @@ function infoVeiculo(){
     const viagens=Math.max(c.peso&&maior.cap?Math.ceil(c.peso/maior.cap):1,c.vol&&vm?Math.ceil(c.vol/(vm*APROV)):1);
     N.push(['n-err',`Atenção: ${esc(mv.join('; '))}.${viagens>1?` Divida em cerca de ${viagens} viagens ou troque`:' Troque'} o veículo em "Mais opções".`])}
   if(v.carroceria==='aberta')N.push(['','Carroceria aberta: a carga vai coberta com lona e bem amarrada. Para carga que não pode molhar, prefira baú.']);
-  if(v.aet)N.push(['n-al',v.carroceria==='prancha'?'Prancha de 4 eixos só roda com AET do DNIT e, conforme a carga, com escolta. Confira se o transportador tem a autorização.':'Rodotrem só roda com AET do DNIT (de dia, até 80 km/h). Confira se o terceiro tem a autorização.']);
+  if(v.aet)N.push(['n-al',v.carroceria==='prancha'?'Prancha de 4 eixos só roda com AET do DNIT e, conforme a carga, com escolta. Confira se o transportador tem a autorização.'+(pisoV(v)?'':' A altura do piso dela não está cadastrada: confirme com o transportador se a peça fica abaixo de 4,40 m.'):'Rodotrem só roda com AET do DNIT (de dia, até 80 km/h). Confira se o terceiro tem a autorização.']);
   if(/neogranel/i.test(normTipo(c.tipo))){const s=subLote(),pr=v.carroceria==='prancha';
     if(s==='bobinas')N.push(['n-al','Bobina de aço: vai sobre berço (cama) próprio, com calços e amarrada com cintas ou correntes. Confirme se o caminhão tem berço para bobina.']);
     if(s==='maquinas')N.push(['n-al',pr?'Prancha: a máquina sobe pela rampa, vai calçada e presa com correntes.':'Máquina na carga seca: precisa de rampa ou guindaste para embarcar, calços nas rodas e correntes. Sem rampa no local, use prancha.']);
     if(s==='estruturas')N.push(['','Tanque ou estrutura: o caminhão é escolhido pelas medidas, não pelo peso. Amarre com cintas e proteja as quinas para não amassar a chapa.']);
     if(s==='chapas')N.push(['','Chapas, perfis e tubos: amarração com cintas ou correntes e cantoneiras nas quinas. Madeira vai lonada.']);
-    if(pr&&!v.aet)N.push(['','Prancha só foi indicada porque a peça não cabe na altura da carga seca (piso a 1,40 m do chão; na prancha rebaixada, a '+n1(pisoV(v))+' m).'])}
+    if(pr&&!v.aet)N.push(['','Prancha só foi indicada porque a peça não cabe na carga seca (piso a cerca de 1,40 m do chão; na prancha rebaixada, a '+n1(pisoV(v))+' m).'])}
   if(excede)
     N.push(['n-err','Carga excedente: mais de 2,60 m de largura ou passando de 4,40 m de altura no caminhão. Precisa de AET do DNIT, prancha e às vezes escolta.']);
   return{v,m3,pp:c.peso&&v.cap?Math.round(c.peso/v.cap*100):0,pv:c.vol&&m3?Math.round(c.vol/(m3*APROV)*100):0,N}}
