@@ -55,6 +55,11 @@ td input,td select{padding:7px 10px;font-size:14px;border-radius:10px}
 .res p.mc b{text-align:right;white-space:nowrap}.res p.mc small{grid-column:1/-1;color:var(--mut);font-size:12.5px;line-height:1.4}
 .res h4{margin:4px 0 2px;font:700 12px var(--text);color:var(--mut);text-transform:uppercase;letter-spacing:.4px}
 .res .sep{border-top:1px solid var(--line);margin-top:6px;padding-top:10px}
+.lado{border-left:6px solid var(--pri);background:#f6f8fd;border-radius:14px;padding:12px 14px;margin-top:14px}.lado-emp{border-left-color:#b7791f;background:#fdf8ee}.lado h3{margin:0 0 4px;font:800 17px var(--text);color:var(--pri-deep)}.lado-emp h3{color:#7a4f0e}.lado-sub{margin:0 0 8px;font-size:13px}
+#memCard{max-height:calc(100vh - 116px);overflow-y:auto}
+.lado-emp .res h4{color:#8a5a12}.res .tot-mot{background:var(--pri-soft);border-radius:12px;padding:10px 12px;margin-top:8px}.res .tot-emp{background:#fbf0dc;border-radius:12px;padding:10px 12px;margin-top:8px}
+.divbar{display:flex!important;height:16px;border-radius:999px;overflow:hidden;margin:8px 0 4px;padding:0!important;gap:0!important}.divbar i{display:block;height:100%}
+.res .leg span:first-child{display:flex;align-items:center;gap:6px;flex:1;min-width:0;flex-wrap:wrap}.res .leg span:last-child{white-space:nowrap}.leg .dot{width:11px;height:11px;border-radius:3px;flex:none;display:inline-block}
 .res .preco,.res details{display:block!important}.res .preco{padding:18px 20px}.res details>div{display:flex}
 .res .tot{font-size:18px;font-weight:800;color:var(--pri-deep)}
 .preco{background:linear-gradient(135deg,var(--pri-deep),var(--pri));color:#fff;border-radius:20px;padding:18px 20px;margin-bottom:12px}
@@ -152,7 +157,7 @@ details.mais>summary::before{content:'＋ ';}details.mais[open]>summary::before{
   header{position:static;gap:10px}header h1{font-size:20px}
   header nav{flex:1 0 100%;flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px}
   nav button{flex:none;padding:8px 12px;font-size:13px}nav button[data-tab=config]{margin-left:0!important}
-  .sticky{position:static}.card{padding:18px;border-radius:20px}
+  .sticky{position:static}#memCard{max-height:none;overflow:visible}.card{padding:18px;border-radius:20px}
   #barraPreco{display:flex;position:fixed;left:10px;right:10px;bottom:10px;z-index:6;align-items:center;justify-content:space-between;gap:10px;
     background:linear-gradient(135deg,var(--pri-deep),var(--pri));color:#fff;border-radius:18px;padding:10px 16px;box-shadow:0 14px 34px -14px rgba(0,0,0,.6)}
   #barraPreco strong{font:600 22px var(--display)}#barraPreco span{font-size:12px;opacity:.85;font-weight:700;text-transform:uppercase}
@@ -192,10 +197,9 @@ header .conta{display:flex;align-items:center;gap:8px}
   <img id="hdrLogo" alt="" style="height:48px;border-radius:6px;display:none">
   <h1>Fretes</h1>
   <nav id="nav">
-    <button data-tab="cliente" class="on">1. Frete do cliente</button>
-    <button data-tab="motorista">2. Frete do motorista</button>
-    <button data-tab="fretes">3. Fretes feitos</button>
-    <button data-tab="painel">4. Painel</button>
+    <button data-tab="cliente" class="on">1. Frete</button>
+    <button data-tab="fretes">2. Fretes feitos</button>
+    <button data-tab="painel">3. Painel</button>
     <button data-tab="config" style="margin-left:auto">⚙ Configurações</button>
   </nav>
   <div class="conta"><span id="nuvemStatus" class="nuvem" role="status"></span><button id="btnSair" class="hide" type="button" title="Sair desta conta">Sair</button></div>
@@ -278,6 +282,37 @@ header .conta{display:flex;align-items:center;gap:8px}
     </details>
    </div>
 
+   <div class="card so-lot">
+    <h2><span class="num">4</span>Pagamento ao motorista</h2>
+    <div id="sugTerc" class="muted" style="margin-bottom:10px"></div>
+    <div class="grid g4">
+     <label>Frete combinado (R$) *<input id="freteTerc" type="number" min="0" step="0.01"></label>
+     <label>Vale-pedágio (R$)<input id="pedagio" type="number" min="0" step="0.01" value="0"></label>
+     <label>Adiantamento (%)<input id="mAdiant" type="number" min="0" max="100" step="1" value="50"></label>
+     <label>Forma de pagamento<select id="mFormaPag"><option>Pagamento eletrônico de frete (PEF)</option><option>PIX</option><option>Transferência bancária</option><option>Outro</option></select></label>
+    </div>
+    <div class="row" style="margin-top:10px">
+     <button class="b s sm" type="button" id="btnUsarPiso">Usar o piso ANTT</button>
+     <button class="b s sm" type="button" id="btnPedAuto" title="Soma das tarifas por eixo das praças no caminho × eixos do caminhão">Vale-pedágio pelas praças</button>
+     <label class="chk"><input type="checkbox" id="retVazio"> Retorno vazio obrigatório (contêiner ou frota dedicada)</label>
+    </div>
+    <p class="muted">Vale-pedágio é obrigatório e pago à parte, antes da viagem (Lei 10.209/2001). Os adicionais marcados em "Riscos do trajeto" entram no pagamento ao motorista.</p>
+   </div>
+   <div class="card">
+    <h2><span class="num">5</span>Motorista / transportador</h2>
+    <div class="grid g4">
+     <label>Nome ou razão social<input id="mNome"></label>
+     <label>CPF/CNPJ<input id="mDoc"></label>
+     <label>Telefone<input id="mTel"></label>
+     <label>RNTRC (ANTT)<input id="mRntrc"></label>
+     <label>Placa do cavalo/caminhão<input id="mPlaca"></label>
+     <label>Placa(s) da carreta<input id="mPlaca2"></label>
+     <label>CIOT<input id="mCiot"></label>
+     <label>Data da coleta<input id="mColeta" type="date"></label>
+    </div>
+    <label style="margin-top:12px">Observações para o motorista<textarea id="mObs" rows="2"></textarea></label>
+   </div>
+
    <div class="card">
     <details class="mais"><summary>Mais opções (só se precisar)</summary>
     <div class="grid g4">
@@ -312,73 +347,33 @@ header .conta{display:flex;align-items:center;gap:8px}
   </div>
 
   <div class="sticky">
-   <div class="card">
-    <h2>Orçamento</h2>
-    <div class="res" id="res"><div class="preco vazio"><span>Frete do cliente</span><strong>Preencha rota e carga</strong><small>O preço aparece aqui na hora.</small></div></div>
-    <div id="avisos"></div>
-    <div class="row" style="margin-top:14px">
+   <div class="card" id="memCard">
+    <h2>Memória de cálculo</h2>
+    <div class="row" style="margin-bottom:12px">
       <button class="b" id="btnSalvar" type="button" style="flex:1">💾 Salvar</button>
-      <button class="b s" id="btnPdf" type="button" style="flex:1">📄 PDF</button>
+      <button class="b s" id="btnPdf" type="button" style="flex:1">📄 PDF do cliente</button>
     </div>
-    <div class="row" style="margin-top:10px"><button class="b s sm" id="btnLimpar" type="button">＋ Novo frete</button></div>
-    <p class="muted" style="margin-top:10px">O PDF mostra ao cliente só o preço final.</p>
+    <div class="row" style="margin-bottom:6px">
+      <button class="b s sm" id="btnPdfM" type="button">📄 Ordem ao motorista</button>
+      <button class="b s sm" id="btnLimpar" type="button">＋ Novo frete</button>
+    </div>
+    <div id="avisos"></div>
+    <div class="lado lado-mot">
+     <h3 id="tituloMot">🚚 Vai para o motorista</h3>
+     <p class="muted lado-sub" id="subMot">O que o motorista recebe. Só isto sai na ordem de carregamento.</p>
+     <div class="res" id="resM"><p class="muted">Preencha rota e carga. A memória de cálculo aparece aqui na hora.</p></div>
+     <div id="avisosM"></div>
+    </div>
+    <div class="lado lado-emp">
+     <h3>🏢 Fica com a empresa</h3>
+     <p class="muted lado-sub">Custos e resultado da empresa. Nada daqui é pago ao motorista. O PDF do cliente mostra só o preço final.</p>
+     <div class="res" id="resE"></div>
+    </div>
    </div>
   </div>
  </div>
 </section>
 
-<!-- ============ 2. FRETE DO MOTORISTA ============ -->
-<section id="tab-motorista" class="hide">
- <div class="cols">
-  <div>
-   <div class="card">
-    <h2 id="tituloM">Frete do motorista</h2>
-    <div id="resumoViagem" class="msg info" style="margin-top:0"></div>
-   </div>
-   <div class="card so-lot">
-    <h2>Frete combinado com o terceiro</h2>
-    <div id="sugTerc" class="muted" style="margin-bottom:10px"></div>
-    <div class="grid g4">
-     <label>Frete combinado (R$) *<input id="freteTerc" type="number" min="0" step="0.01"></label>
-     <label>Vale-pedágio (R$)<input id="pedagio" type="number" min="0" step="0.01" value="0"></label>
-     <label>Adiantamento (%)<input id="mAdiant" type="number" min="0" max="100" step="1" value="50"></label>
-     <label>Forma de pagamento<select id="mFormaPag"><option>Pagamento eletrônico de frete (PEF)</option><option>PIX</option><option>Transferência bancária</option><option>Outro</option></select></label>
-    </div>
-    <div class="row" style="margin-top:10px">
-     <button class="b s sm" type="button" id="btnUsarPiso">Usar o piso ANTT</button>
-     <button class="b s sm" type="button" id="btnPedAuto" title="Soma das tarifas por eixo das praças no caminho × eixos do caminhão">Vale-pedágio pelas praças</button>
-     <label class="chk"><input type="checkbox" id="retVazio"> Retorno vazio obrigatório (contêiner ou frota dedicada)</label>
-    </div>
-    <p class="muted">Vale-pedágio é obrigatório e pago à parte, antes da viagem (Lei 10.209/2001). Os adicionais marcados na tela 1 entram no pagamento ao motorista.</p>
-   </div>
-   <div class="card">
-    <h2>Motorista / transportador</h2>
-    <div class="grid g4">
-     <label>Nome ou razão social<input id="mNome"></label>
-     <label>CPF/CNPJ<input id="mDoc"></label>
-     <label>Telefone<input id="mTel"></label>
-     <label>RNTRC (ANTT)<input id="mRntrc"></label>
-     <label>Placa do cavalo/caminhão<input id="mPlaca"></label>
-     <label>Placa(s) da carreta<input id="mPlaca2"></label>
-     <label>CIOT<input id="mCiot"></label>
-     <label>Data da coleta<input id="mColeta" type="date"></label>
-    </div>
-    <label style="margin-top:12px">Observações para o motorista<textarea id="mObs" rows="2"></textarea></label>
-   </div>
-  </div>
-  <div class="sticky">
-   <div class="card">
-    <h2>Pagamento ao motorista</h2>
-    <div class="res" id="resM"></div>
-    <div id="avisosM"></div>
-    <div class="row" style="margin-top:14px">
-      <button class="b" id="btnSalvarM" type="button">💾 Salvar</button>
-      <button class="b s" id="btnPdfM" type="button">📄 PDF da ordem ao motorista</button>
-    </div>
-   </div>
-  </div>
- </div>
-</section>
 
 <!-- ============ 4. PAINEL ============ -->
 <section id="tab-painel" class="hide">
@@ -517,7 +512,7 @@ header .conta{display:flex;align-items:center;gap:8px}
 </main>
 
 <div id="print"></div>
-<div id="barraPreco" class="hide"><div><span>Frete do cliente</span><br><strong id="bpValor"></strong></div><button type="button" onclick="$('res').scrollIntoView({behavior:'smooth',block:'center'})">Ver orçamento</button></div>
+<div id="barraPreco" class="hide"><div><span>Frete do cliente</span><br><strong id="bpValor"></strong></div><button type="button" onclick="$('memCard').scrollIntoView({behavior:'smooth',block:'start'})">Ver cálculo</button></div>
 <div id="toast"></div>
 
 <script>
@@ -613,9 +608,9 @@ function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');setTi
 $('nav').onclick=e=>{const t=e.target.dataset.tab;if(!t)return;mostrarAba(t);scrollTo(0,0)};
 function mostrarAba(t){
   document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
-  ['cliente','motorista','fretes','painel','config'].forEach(x=>$('tab-'+x).classList.toggle('hide',x!==t));
+  ['cliente','fretes','painel','config'].forEach(x=>$('tab-'+x).classList.toggle('hide',x!==t));
   if(t!=='cliente')$('barraPreco').classList.add('hide');
-  if(t==='fretes')renderLista(); if(t==='painel')renderPainel(); if(t==='config'){renderCad();renderEmp();renderBackup()} if(t==='cliente'||t==='motorista'){preencherSelects();atualizar()}
+  if(t==='fretes')renderLista(); if(t==='painel')renderPainel(); if(t==='config'){renderCad();renderEmp();renderBackup()} if(t==='cliente'){preencherSelects();atualizar()}
   window.scrollTo(0,0)
 }
 
@@ -957,11 +952,11 @@ function preencherSelects(){
 }
 function novoOrc(){
   atual={id:null,numero:null,data:null,itens:[],veic:null,adic:[],rota:null,freteManual:false,recebido:false,pagoMot:false};$('prazo').placeholder='automático pela rota';$('cnpjMsg').innerHTML='';cnpjBuscado='';cnpjAuto={};$('mdRes').innerHTML='';['o','d'].forEach(k=>{if($(k+'CepOp'))$(k+'CepOp').innerHTML=''});
-  document.querySelectorAll('#tab-cliente input:not([type=checkbox]):not([type=radio]),#tab-cliente textarea,#tab-motorista input:not([type=checkbox]),#tab-motorista textarea').forEach(i=>i.value='');
+  document.querySelectorAll('#tab-cliente input:not([type=checkbox]):not([type=radio]),#tab-cliente textarea').forEach(i=>i.value='');
   $('pedagio').value=0;$('valorMerc').value=0;$('desconto').value=0;$('mAdiant').value=50;$('mFormaPag').selectedIndex=0;
   $('margem').value=db.empresa.margem;$('validade').value=db.empresa.validade;$('pagamento').value=db.empresa.pagamento;
   $('status').value='Orçamento';$('oUf').value='';$('dUf').value='';$('veiculo').value='';$('modalidade').value='lotacao';$('tipoCarga').value='Carga Geral';$('retVazio').checked=false;sincTipoUI();aplicarModalidade();renderAdic();
-  $('tituloOrc').textContent='Novo frete';$('tituloM').textContent='Frete do motorista';geoMsg('');renderItens();atualizar();
+  $('tituloOrc').textContent='Novo frete';geoMsg('');renderItens();atualizar();
 }
 function addItem(tipo){
   const lista=tipo==='Serviço'?db.servicos:db.materiais,sel=tipo==='Serviço'?$('addServ'):$('addMat');
@@ -978,7 +973,7 @@ function renderItens(){
 }
 $('itens').oninput=e=>{const i=e.target.dataset.i;if(i==null)return;atual.itens[i][e.target.dataset.f]=num(e.target.value);$('sub'+i).textContent=brl(atual.itens[i].preco*atual.itens[i].qtd);atualizar()};
 $('itens').onclick=e=>{const i=e.target.dataset.rm;if(i==null)return;atual.itens.splice(i,1);renderItens();atualizar()};
-['tab-cliente','tab-motorista'].forEach(t=>$(t).addEventListener('input',e=>{
+['tab-cliente'].forEach(t=>$(t).addEventListener('input',e=>{
   if(e.target.id==='freteTerc')atual.freteManual=true;
   if(e.target.id==='pedagio')atual.pedManual=true;
   if(e.target.id==='volume')atual.volManual=!!e.target.value;
@@ -988,7 +983,7 @@ $('itens').onclick=e=>{const i=e.target.dataset.rm;if(i==null)return;atual.itens
   if(e.target.id==='tipoCarga')autoRiscos();
   if(!e.target.closest('#itens'))atualizar()}));
 $('btnUsarPiso').onclick=()=>{const c=calcular(lerForm());if(c.antt){$('freteTerc').value=Math.ceil(c.piso*100)/100;atual.freteManual=true;atualizar()}};
-$('btnPedAuto').onclick=()=>{if(!Array.isArray(atual?.rota?.pedagios)){alert('Calcule a rota na tela 1 (botão Calcular distância) para o sistema achar as praças de pedágio.');return}atual.pedManual=false;atualizar()};
+$('btnPedAuto').onclick=()=>{if(!Array.isArray(atual?.rota?.pedagios)){alert('Calcule a rota (botão Recalcular rota) para o sistema achar as praças de pedágio.');return}atual.pedManual=false;atualizar()};
 $('mFormaPag').onchange=atualizar;
 $('veiculo').onchange=()=>{atual.veic=null;atual.veicManual=true;atualizar()};
 $('mdEmp').onchange=()=>{autoLogistica();atualizar()};
@@ -1155,9 +1150,9 @@ function calcular(o){
   if(!frac&&!v)avisos.push(['warn','Escolha um veículo.']);
   if(!frac&&v&&o.peso>num(v.cap))avisos.push(['warn',`Peso (${o.peso.toLocaleString('pt-BR')} kg) acima da capacidade do ${v.nome} (${(+v.cap).toLocaleString('pt-BR')} kg).`]);
   if(!frac&&o.rota){const r=o.rota,pr=Array.isArray(r.pedagios)?r.pedagios:null,ok=pr&&pr.filter(x=>x.cobra);
-    if(pr&&(r.pedagioKm>0||r.temPedagio)&&!ok.length)avisos.push(['warn','A rota passa por pedágio, mas nenhuma praça dela está na tabela do sistema (hoje: rodovias federais e de SP). Confira o valor no site da concessionária e digite o vale-pedágio na tela 2.']);
+    if(pr&&(r.pedagioKm>0||r.temPedagio)&&!ok.length)avisos.push(['warn','A rota passa por pedágio, mas nenhuma praça dela está na tabela do sistema (hoje: rodovias federais e de SP). Confira o valor no site da concessionária e digite o vale-pedágio em Pagamento ao motorista.']);
     if(pr&&pr.length){const T=pedTotal(r,num(o.veic?.eixos));if(T.faltam.length&&o.veic)avisos.push(['warn',`Vale-pedágio: a tabela oficial de ${T.faltam.join(', ')} não traz valor para ${o.veic.eixos} eixos. Consulte a concessionária e some à mão.`])}
-    if(pr&&pr.some(x=>x.conf))avisos.push(['warn','Vale-pedágio: há praça que só cobra em um sentido e o sistema não teve como confirmar o sentido. Veja a memória de cálculo na tela 2.']);
+    if(pr&&pr.some(x=>x.conf))avisos.push(['warn','Vale-pedágio: há praça que só cobra em um sentido e o sistema não teve como confirmar o sentido. Veja a memória de cálculo.']);
     if(pr&&pr.length&&pedVelha())avisos.push(['warn',`As tarifas de pedágio do sistema são de ${PEDAGIOS.atualizado.split('-').reverse().join('/')}, há mais de um ano. As concessionárias reajustam todo ano: confira os valores.`]);}
   if(antt&&new Date()>new Date(ANTT.revisao+'T23:59:59'))avisos.push(['warn',`A tabela do piso ANTT deste sistema é de ${ANTT.vigencia}. A ANTT faz a revisão de janeiro até 20/01: confira se saiu tabela nova antes de fechar.`]); // revisão semestral obrigatória (Lei 13.703, art. 5º)
   if(antt&&custoVeic<piso-0.005)avisos.push(['erro',`Frete do motorista (${brl(custoVeic)}) abaixo do piso mínimo ANTT (${brl(piso)}; ${normTipo(o.tipoCarga)}, ${antt.e} eixos, ${o.km.toLocaleString('pt-BR')} km). Contratar abaixo do piso gera multa (Lei 13.703/2018).`]);
@@ -1172,26 +1167,8 @@ function atualizar(){
   $('geoAlertas').innerHTML=blocoRisco()+(((d=>d.length?`<div class="notas" style="margin-top:4px">${d.map(t=>`<div>${esc(t)}</div>`).join('')}</div>`:'')(dicasGeo(o)))+blocoSNV(o))||'<p class="muted">Os avisos aparecem quando a rota for calculada.</p>';
   renderAuto(o,c);renderRotas(o);
   $('avisos').innerHTML=c.avisos.map(([t,m])=>`<div class="msg ${t}">${esc(m)}</div>`).join('');
-  if(c.erro){$('barraPreco').classList.add('hide');$('res').innerHTML='<div class="preco vazio"><span>Frete do cliente</span><strong>Preencha rota e carga</strong><small>O preço aparece aqui na hora.</small></div>';$('resM').innerHTML='';return}
-  const L=(a,b,cl='')=>`<div class="${cl}"><span>${a}</span><span>${b}</span></div>`;
-  const det=
-    (c.frac?L(`Frete-peso (${c.pesoTax.toLocaleString('pt-BR')} kg taxados)`,brl(c.custoVeic))
-      :L(`Frete do motorista${o.veic?' ('+esc(o.veic.nome)+')':''}`,brl(c.custoVeic)))+
-    (c.adic?L('Adicionais (cobrados pelo motorista)',brl(c.adic)):'')+
-    L('Vale-pedágio',brl(o.pedagio))+L('Serviços',brl(c.serv))+L('Materiais',brl(c.mat))+
-    L('Seguro ad valorem + GRIS',brl(c.seguro+c.gris))+
-    L('<strong>Custo total</strong>','<strong>'+brl(c.base)+'</strong>','sep')+
-    L(o.empresaCfg.regime==='simples'?`Impostos (Simples ${pct(o.empresaCfg.aliqSimples)})`:`Impostos (ICMS ${c.icms?pct(c.icms.aliq):"?"} + outros ${pct(o.empresaCfg.outros)})`,brl(c.imp))+
-    (c.icms?`<div class="muted" style="display:block">ICMS: ${esc(c.icms.regra)}</div>`:'')+
-    (o.desconto?L('Preço sem desconto',brl(c.cheio))+L(`Desconto ${o.desconto}%`,'− '+brl(c.cheio-c.total)):'')+
-    L('Margem da empresa',`${brl(c.lucro)} (${c.margemReal.toFixed(1).replace('.',',')}%)`)+
-    (c.antt?L(`Piso ANTT (${c.antt.e} eixos)`,brl(c.piso)):'')+
-    (c.frac?'<div class="muted" style="display:block">Piso ANTT não se aplica à carga fracionada.</div>':'')+
-    L('Frete do cliente',brl(c.total),'sep tot')+
-    (c.kmT?L('Preço por km',brl(c.total/c.kmT)):'');
+  if(c.erro||(!o.km&&!o.peso)){$('barraPreco').classList.add('hide');$('avisosM').innerHTML='';$('resM').innerHTML='<p class="muted">Preencha rota e carga. A memória de cálculo aparece aqui na hora.</p>';$('resE').innerHTML='';return}
   $('bpValor').textContent=brl(c.total);$('barraPreco').classList.toggle('hide',!c.total||$('tab-cliente').classList.contains('hide'));
-  $('res').innerHTML=`<div class="preco"><span>Frete do cliente</span><strong>${brl(c.total)}</strong><small>${c.kmT?brl(c.total/c.kmT)+' por km · ':''}margem ${c.margemReal.toFixed(1).replace('.',',')}%</small></div>
-    <details class="mais"><summary>Ver como o preço foi calculado</summary>${det}</details>`;
   renderMotorista(o,c);
 }
 
@@ -1211,12 +1188,11 @@ async function salvar(){
   const reg={...o,status:normStatus(o.status),freteTerc:c.frac?null:r2(c.custoVeic),id:atual.id,numero:atual.numero,data:atual.data,total:c.total,totalMot:totalMotorista(o,c),lucro:r2(c.lucro)};
   atual.freteManual=!c.frac;
   const i=db.orcamentos.findIndex(x=>x.id===reg.id);if(i>=0)db.orcamentos[i]=reg;else db.orcamentos.unshift(reg);
-  atual.veic=o.veic;salvarDB();$('tituloOrc').textContent='Frete '+atual.numero;$('tituloM').textContent='Frete do motorista — '+atual.numero;toast('Frete '+atual.numero+' salvo');return reg;
+  atual.veic=o.veic;salvarDB();$('tituloOrc').textContent='Frete '+atual.numero;toast('Frete '+atual.numero+' salvo');return reg;
 }
 $('btnSalvar').onclick=salvar;
 $('btnPdf').onclick=async()=>{const r=await salvar();if(r)imprimir(r)};
 $('btnLimpar').onclick=()=>{if(confirm('Começar um frete novo? O que não foi salvo será perdido.')){novoOrc();mostrarAba('cliente')}};
-$('btnSalvarM').onclick=salvar;
 $('btnPdfM').onclick=async()=>{const r=await salvar();if(r)imprimirOrdem(r)};
 
 function linhasCliente(o,c){
@@ -1270,8 +1246,8 @@ function memoriaMotorista(o,c){const M=[],v=o.veic;
   else{
     if(c.antt){const a=c.antt;M.push({i:'Piso mínimo ANTT',c:`${nB(o.km,0)} km × R$ ${nB(a.ccd,4)} por km (CCD: ${normTipo(o.tipoCarga)}, ${a.e} eixos) + ${brl(a.cc)} de carga e descarga (CC)${o.retVazio?` + retorno vazio 0,92 × CCD × ${nB(o.km,0)} km`:''} — Portaria SUROC nº 22/2026`,v:c.piso})}
     if(c.merc)M.push({i:'Referência de mercado',c:`${nB(o.km,0)} km × ${brl(num(v?.mercadoKm))} por km (cadastro do veículo)`,v:c.merc});
-    M.push({i:'Frete combinado com o motorista',c:o.freteTerc!=null?'valor combinado na tela 2'+(c.antt&&c.custoVeic<c.piso-0.005?' (ABAIXO do piso ANTT)':''):
-      c.antt?`sugestão: ${c.merc?'o maior entre o piso e a referência de mercado':'o piso ANTT'}, arredondado para cima de R$ 10 em R$ 10`:'escolha o veículo e a distância na tela 1',v:c.custoVeic})}
+    M.push({i:'Frete combinado com o motorista',c:o.freteTerc!=null?'valor combinado'+(c.antt&&c.custoVeic<c.piso-0.005?' (ABAIXO do piso ANTT)':''):
+      c.antt?`sugestão: ${c.merc?'o maior entre o piso e a referência de mercado':'o piso ANTT'}, arredondado para cima de R$ 10 em R$ 10`:'escolha o veículo e calcule a distância',v:c.custoVeic})}
   c.adicL.filter(a=>a.v>0).forEach(a=>M.push({i:'Adicional: '+a.nome,c:adicConta(a,c)+' (cobrado pelo motorista)',v:a.v}));
   {const pm=memPedagio(o);if(o.pedagio||pm.calc)M.push({i:'Vale-pedágio',c:pm.txt+' — pago antecipado e à parte do frete (Lei 10.209/2001)',v:o.pedagio})}
   return M}
@@ -1283,15 +1259,15 @@ function memPedagio(o){const r=o.rota,pr=Array.isArray(r?.pedagios)?r.pedagios:n
   let t=ok.length?`${ok.map(x=>um(x)+(x.conf?' [confira o sentido]':'')).join(' + ')} = ${brl(calc)}`:'nenhuma praça da tabela do sistema no caminho';
   if(T.faltam.length)t+=`. ATENÇÃO: a tabela oficial não traz valor para ${e} eixos em ${T.faltam.join(', ')}: consulte a concessionária`;
   if(nao.length)t+=`. Não cobram neste sentido: ${nao.map(x=>x.nome+' ('+x.como+')').join(', ')}`;
-  if(o.pedManual&&Math.abs(o.pedagio-calc)>0.005)t=`valor digitado na tela 2. Pelas praças daria: ${t}`;
+  if(o.pedManual&&Math.abs(o.pedagio-calc)>0.005)t=`valor digitado. Pelas praças daria: ${t}`;
   return{calc,txt:t}}
 // O QUE FICA COM A EMPRESA: seguro da carga, GRIS, serviços/materiais, impostos e como sai o preço do cliente
 function memoriaEmpresa(o,c){const E=[],cfg=o.empresaCfg,vm=o.valorMerc;
-  E.push({i:'Seguro da carga (ad valorem)',c:vm?`${brl(vm)} de nota fiscal × ${pct(cfg.seguro)}`:'sem valor da nota fiscal: preencha na tela 1',v:c.seguro});
-  E.push({i:'GRIS (gerenciamento de risco)',c:vm?`${brl(vm)} de nota fiscal × ${pct(cfg.gris)}`:'sem valor da nota fiscal: preencha na tela 1',v:c.gris});
-  if(c.serv||c.mat)E.push({i:'Serviços e materiais',c:o.itens.map(x=>`${x.nome}: ${nB(x.qtd,0)} × ${brl(x.preco)}`).join(' + '),v:c.serv+c.mat});
+  E.push({g:'custo',i:'Seguro da carga (ad valorem)',c:vm?`${brl(vm)} de nota fiscal × ${pct(cfg.seguro)}`:'sem valor da nota fiscal: preencha em A carga',v:c.seguro});
+  E.push({g:'custo',i:'GRIS (gerenciamento de risco)',c:vm?`${brl(vm)} de nota fiscal × ${pct(cfg.gris)}`:'sem valor da nota fiscal: preencha em A carga',v:c.gris});
+  if(c.serv||c.mat)E.push({g:'custo',i:'Serviços e materiais',c:o.itens.map(x=>`${x.nome}: ${nB(x.qtd,0)} × ${brl(x.preco)}`).join(' + '),v:c.serv+c.mat});
   const mot=r2(c.custoVeic+c.adic+o.pedagio);
-  E.push({i:'Custo total do frete',c:`motorista ${brl(mot)} + seguro ${brl(c.seguro)} + GRIS ${brl(c.gris)}${c.serv||c.mat?` + serviços e materiais ${brl(c.serv+c.mat)}`:''}`,v:c.base});
+  E.push({i:'Custo total do frete (motorista + empresa)',c:`motorista ${brl(mot)} + seguro ${brl(c.seguro)} + GRIS ${brl(c.gris)}${c.serv||c.mat?` + serviços e materiais ${brl(c.serv+c.mat)}`:''}`,v:c.base});
   const tx=cfg.regime==='simples'?`Simples ${pct(cfg.aliqSimples)}`:`ICMS ${c.icms?pct(c.icms.aliq)+' ('+c.icms.regra+')':'?'} + outros ${pct(cfg.outros)}`;
   E.push({i:'Preço do cliente',c:`custo ${brl(c.base)} ÷ (1 − margem ${pct(o.margem)} − impostos ${pct(r2(c.taxa))}) = ${brl(c.cheio)}${o.desconto?` − desconto ${pct(o.desconto)}`:''}`,v:c.total});
   E.push({i:'Impostos',c:`${brl(c.total)} × ${tx}`,v:c.imp});
@@ -1299,18 +1275,29 @@ function memoriaEmpresa(o,c){const E=[],cfg=o.empresaCfg,vm=o.valorMerc;
   return E}
 function renderMotorista(o,c){
   const rota=o.origem.cidade&&o.destino.cidade?`${esc(o.origem.cidade)}/${o.origem.uf} → ${esc(o.destino.cidade)}/${o.destino.uf}`:'origem e destino não preenchidos';
-  $('resumoViagem').innerHTML=`<strong>${rota}</strong> · ${o.km?o.km.toLocaleString('pt-BR')+' km':'km não informado'} · ${o.veic?esc(o.veic.nome)+' ('+o.veic.eixos+' eixos)':'veículo não escolhido'} · ${esc(normTipo(o.tipoCarga))}${o.peso?' · '+o.peso.toLocaleString('pt-BR')+' kg':''}
-    ${c.frac?'<br>Carga fracionada: o custo vem da tabela por kg do parceiro (⚙ Configurações).':''}<br><span class="muted">Para mudar rota, carga ou veículo, volte à tela 1.</span>`;
   $('sugTerc').innerHTML=c.antt?`Piso mínimo ANTT: <strong>${brl(c.piso)}</strong> (${esc(normTipo(o.tipoCarga))}, ${c.antt.e} eixos, ${o.km.toLocaleString('pt-BR')} km${o.retVazio?', com retorno vazio':''}) — Portaria SUROC nº 22/2026.${c.merc?' Referência de mercado: '+brl(c.merc)+'.':''}`
-    :'Preencha a distância e o tipo de veículo na tela 1 para ver o piso ANTT.';
+    :'Calcule a distância e escolha o veículo para ver o piso ANTT.';
   if(!atual.freteManual&&document.activeElement!==$('freteTerc'))$('freteTerc').value=c.frac?'':(c.custoVeic?r2(c.custoVeic):'');
   const tot=totalMotorista(o,c),ad=o.mot.adiant/100,adiant=r2((tot-o.pedagio)*ad+o.pedagio),L=(a,b,cl='')=>`<div class="${cl}"><span>${a}</span><span>${b}</span></div>`;
   const mem=memoriaMotorista(o,c),soma=mem.filter(m=>m.v!=null&&!/^(Piso|Refer)/.test(m.i));
-  $('resM').innerHTML='<h4>Memória de cálculo</h4>'+mem.map(m=>`<p class="mc"><span>${esc(m.i)}${m.v!=null&&/^(Piso|Refer)/.test(m.i)?' <span class="muted">(referência)</span>':''}</span><b>${m.t?esc(m.t):brl(m.v)}</b><small>${esc(m.c)}</small></p>`).join('')+
+  $('resM').innerHTML=mem.map(m=>`<p class="mc"><span>${esc(m.i)}${m.v!=null&&/^(Piso|Refer)/.test(m.i)?' <span class="muted">(referência)</span>':''}</span><b>${m.t?esc(m.t):brl(m.v)}</b><small>${esc(m.c)}</small></p>`).join('')+
     `<p class="mc"><span>Soma</span><b></b><small>${soma.map(m=>brl(m.v)).join(' + ')||'—'}</small></p>`+
-    L(`<strong>Total ao ${c.frac?'parceiro':'motorista'}</strong>`,'<strong>'+brl(tot)+'</strong>','sep')+
-    (c.frac?'':L(`Adiantamento (${o.mot.adiant}% + vale-pedágio)`,brl(adiant))+L('Saldo na entrega',brl(tot-adiant)))+
-    '<h4 style="margin-top:14px">Por conta da empresa</h4>'+memoriaEmpresa(o,c).map(m=>`<p class="mc"><span>${/^(Preço|Margem)/.test(m.i)?'<strong>'+esc(m.i)+'</strong>':esc(m.i)}</span><b>${brl(m.v)}</b><small>${esc(m.c)}</small></p>`).join('');
+    L(`<strong>Total ao ${c.frac?'parceiro':'motorista'}</strong>`,'<strong>'+brl(tot)+'</strong>','tot-mot')+
+    (c.frac?'':L(`Adiantamento (${o.mot.adiant}% + vale-pedágio)`,brl(adiant))+L('Saldo na entrega',brl(tot-adiant)));
+  const quem=c.frac?'parceiro':'motorista';
+  $('tituloMot').textContent=c.frac?'🚚 Vai para o parceiro (fracionada)':'🚚 Vai para o motorista';
+  $('subMot').textContent=c.frac?'Tudo o que o parceiro da carga fracionada recebe neste frete.':'Tudo o que o motorista recebe neste frete. É o que sai na ordem de carregamento.';
+  const E=memoriaEmpresa(o,c),cus=E.filter(m=>m.g==='custo'),res=E.filter(m=>m.g!=='custo'),custoEmp=r2(cus.reduce((a,m)=>a+num(m.v),0));
+  const mc=m=>`<p class="mc"><span>${/^(Preço|Margem)/.test(m.i)?'<strong>'+esc(m.i)+'</strong>':esc(m.i)}</span><b>${brl(m.v)}</b><small>${esc(m.c)}</small></p>`;
+  const P=[[`Pago ao ${quem}`,tot,'var(--pri)'],['Custos da empresa',custoEmp,'#d69e2e'],['Impostos',c.imp,'#8b8f98'],['Margem da empresa',c.lucro,'#2f855a']];
+  const pc=v=>c.total>0?(v/c.total*100).toFixed(1).replace('.',',')+'%':'—';
+  $('resE').innerHTML='<h4>Para onde vai o preço do cliente</h4>'+
+    (c.total>0?`<div class="divbar">${P.map(([n,v,cor])=>`<i title="${n}: ${brl(v)}" style="width:${Math.max(0,v/c.total*100)}%;background:${cor}"></i>`).join('')}</div>`:'')+
+    P.map(([n,v,cor])=>`<div class="leg"><span><i class="dot" style="background:${cor}"></i>${n} <small class="muted">${pc(v)}</small></span><span>${brl(v)}</span></div>`).join('')+
+    L('Preço do cliente'+(c.kmT?` <small class="muted">${brl(c.total/c.kmT)} por km</small>`:''),brl(c.total),'sep tot')+
+    `<h4 style="margin-top:16px">Custos da empresa (não vão para o ${quem})</h4>`+cus.map(mc).join('')+
+    L('<strong>Total de custos da empresa</strong>','<strong>'+brl(custoEmp)+'</strong>','tot-emp')+
+    '<h4 style="margin-top:16px">Resultado da empresa</h4>'+res.map(mc).join('');
   const av=c.avisos.filter(a=>/piso/i.test(a[1]));
   if(['Aprovado','Em coleta','Em trânsito','Entregue'].includes(normStatus(o.status))&&!c.frac&&(!o.mot.nome||!o.mot.rntrc))av.push(['warn','Frete aprovado: preencha o motorista e o RNTRC antes da coleta.']);
   $('avisosM').innerHTML=av.map(([t,m])=>`<div class="msg ${t}">${esc(m)}</div>`).join('');
@@ -1378,7 +1365,7 @@ function renderPainel(){
     return{...res(ls),r:d.toLocaleDateString('pt-BR',{month:'short'}).replace('.',''),y:d.getFullYear()}});
   const sv=k=>M.map(x=>x[k]);
   // destaque: o número que o painel puxa + para onde foi o valor orçado (barra segmentada)
-  if(!L.length){$('pHero').innerHTML='<p class="muted">Nenhum frete salvo neste período. Os números aparecem quando você salva orçamentos na tela 1.</p>';$('pKpis').innerHTML=''}
+  if(!L.length){$('pHero').innerHTML='<p class="muted">Nenhum frete salvo neste período. Os números aparecem quando você salva fretes.</p>';$('pKpis').innerHTML=''}
   else{
     $('pHero').innerHTML=`<div class="hero"><div><div class="k">Fechado no período</div><div class="hv">${brl(R.fe)}</div>
        <div class="d">${R.nfe} de ${R.n} orçamento(s) ${deltaTx(R.fe,P?.fe,f)}</div></div>
@@ -1516,7 +1503,7 @@ function carregar(o,copia){
   {const m=o.medidas||{},mm=medM(o.medidas);set('mdC',mm.c||'');set('mdL',mm.l||'');set('mdA',mm.a||'');set('mdQ',m.q||'');$('mdEmp').checked=m.emp!==false;atual.riscos=o.riscos||null;const vm=cubMedidas();atual.volManual=!!o.volume&&(!vm||Math.abs(vm-o.volume)>0.01);renderCub()}
   const m=o.mot||{};set('mNome',copia?'':m.nome);set('mDoc',copia?'':m.doc);set('mTel',copia?'':m.tel);set('mRntrc',copia?'':m.rntrc);set('mPlaca',copia?'':m.placa);set('mPlaca2',copia?'':m.placa2);set('mCiot',copia?'':m.ciot);set('mColeta',copia?'':m.coleta);set('mObs',m.obs);set('mAdiant',m.adiant??50);if(m.formaPag)set('mFormaPag',m.formaPag);set('margem',o.margem);set('desconto',o.desconto);set('validade',o.validade);
   set('status',copia?'Orçamento':normStatus(o.status));set('pagamento',o.pagamento);set('obs',o.obs);
-  $('tituloOrc').textContent=copia?'Novo frete (cópia de '+o.numero+')':'Frete '+o.numero;$('tituloM').textContent=copia?'Frete do motorista':'Frete do motorista — '+o.numero;
+  $('tituloOrc').textContent=copia?'Novo frete (cópia de '+o.numero+')':'Frete '+o.numero;
   renderItens();atualizar();
 }
 
@@ -1635,8 +1622,8 @@ function dicasGeo(o){
     if(r.semInfoKm>50)d.push(`${Math.round(r.semInfoKm)} km da rota não têm o tipo de pavimento no mapa: pode haver terra que não foi contada.`);
     if(r.serraKm>=10)d.push(`Cerca de ${Math.round(r.serraKm)} km da rota têm rampas de 7% ou mais (serra). Considere o adicional "Serra / terreno acidentado".`);
     {const pr=Array.isArray(r.pedagios)?r.pedagios.filter(x=>x.cobra):null;
-     if(pr&&pr.length){const e=num(o.veic?.eixos),T=pedTotal(r,e);d.push(`A rota passa por ${pr.length} praça${pr.length>1?'s':''} de pedágio que cobra${pr.length>1?'m':''} neste sentido${e?` (${brl(T.v)} para ${e} eixos)`:''}. O vale-pedágio da tela 2 sai dessa soma.`)}
-     else if(r.pedagioKm>0||r.temPedagio)d.push(`A rota tem pedágio${r.pedagioKm?` (cerca de ${Math.round(r.pedagioKm)} km em vias pedagiadas)`:''}. Preencha o vale-pedágio na tela 2 (o valor depende do nº de eixos).`);}
+     if(pr&&pr.length){const e=num(o.veic?.eixos),T=pedTotal(r,e);d.push(`A rota passa por ${pr.length} praça${pr.length>1?'s':''} de pedágio que cobra${pr.length>1?'m':''} neste sentido${e?` (${brl(T.v)} para ${e} eixos)`:''}. O vale-pedágio do motorista sai dessa soma.`)}
+     else if(r.pedagioKm>0||r.temPedagio)d.push(`A rota tem pedágio${r.pedagioKm?` (cerca de ${Math.round(r.pedagioKm)} km em vias pedagiadas)`:''}. Preencha o vale-pedágio em Pagamento ao motorista (o valor depende do nº de eixos).`);}
     const vm=r.km/r.horas;if(!r.caminhao&&r.km>50&&vm<55)d.push(`Velocidade média baixa na rota (${Math.round(vm)} km/h para carro): pode ter serra, estrada ruim ou muito trecho urbano.`);
     const hCaminhao=r.horas*(r.caminhao?1:1.3),dias=Math.ceil(hCaminhao/8);
     if(o.modalidade!=='fracionada'&&dias>1){d.push(`Viagem de cerca de ${Math.round(hCaminhao)} h de direção para caminhão: com o descanso obrigatório do motorista (Lei 13.103/2015), conte uns ${dias} dias. Use isso no prazo de entrega.`);}$('prazo').placeholder=o.modalidade==='fracionada'?'automático pela rota':`cerca de ${dias} dia${dias>1?'s':''}`}
@@ -1710,7 +1697,7 @@ function renderFontes(){
    <tr><th>Estados no caminho</th><td>IBGE — malha territorial dos estados, cópia oficial guardada no próprio sistema (baixada em 11/12/2026; não depende da API do IBGE).</td></tr>
    <tr><th>Municípios</th><td>IBGE — 5.571 municípios embutidos no sistema (não depende da API do IBGE).</td></tr>
    <tr><th>Rotas recomendadas</th><td>Até 3 rotas (OpenRouteService com a sua chave, Valhalla e OSRM), comparadas por custo ao motorista, tempo e segurança. Acidentes: PRF, dados abertos de 2024 e 2025 (acidentes com vítima por km de rodovia federal). Pontos de parada e descanso: ANTT, estabelecimentos certificados (revisão de 07/10/2026). Roubo de carga não entra: não há dado oficial aberto por trecho.</td></tr>
-   <tr><th>Praças de pedágio</th><td>${esc(PEDAGIOS.fonte)} Tarifas de ${esc(PEDAGIOS.vigencia)}. ${PEDAGIOS.p.length} praças com tarifa conferida${PEDAGIOS.doBanco?' (lidas do banco do sistema)':' (cópia embutida no sistema)'}.<br><span class="muted">As concessionárias reajustam as tarifas uma vez por ano. Se a tabela tiver mais de 12 meses, a tela 2 avisa.</span></td></tr>
+   <tr><th>Praças de pedágio</th><td>${esc(PEDAGIOS.fonte)} Tarifas de ${esc(PEDAGIOS.vigencia)}. ${PEDAGIOS.p.length} praças com tarifa conferida${PEDAGIOS.doBanco?' (lidas do banco do sistema)':' (cópia embutida no sistema)'}.<br><span class="muted">As concessionárias reajustam as tarifas uma vez por ano. Se a tabela tiver mais de 12 meses, o sistema avisa.</span></td></tr>
    <tr><th>CEP</th><td>ViaCEP — base de CEPs dos Correios (serviço gratuito, não governamental).</td></tr>
    <tr><th>Distância e rota</th><td>OpenRouteService (perfil caminhão, com chave) → Valhalla (reserva) → OSRM; localização pelo Nominatim. Todos usam o OpenStreetMap, mapa colaborativo, não oficial; terra, balsa, pedágio e serra vêm das marcações desse mapa. A ANTT manda usar a distância entre os endereços dos documentos fiscais; confira o km.</td></tr>
    <tr><th>ICMS interestadual</th><td>Resolução do Senado Federal nº 22/1989 (7% e 12%). Confirme com o contador.</td></tr>
@@ -1808,7 +1795,7 @@ function tratarErroNuvem(e){if(e.login){mostrarLogin('Sua sessão terminou. Entr
   clearTimeout(repetirTimer);repetirTimer=setTimeout(()=>nuvemSincronizar(),30000)}
 async function baixarTudo(){let out=[],de=0;for(;;){const r=await api(`/rest/v1/orcamentos?select=id,dados&order=id&offset=${de}&limit=1000`);out=out.concat(r);if(r.length<1000)return out;de+=1000}}
 function redesenharAbaAtual(){const t=document.querySelector('#nav button.on')?.dataset.tab;
-  if(t==='fretes')renderLista();else if(t==='painel')renderPainel();else if(t==='cliente'||t==='motorista')preencherSelects();avisoBackup()}
+  if(t==='fretes')renderLista();else if(t==='painel')renderPainel();else if(t==='cliente')preencherSelects();avisoBackup()}
 async function nuvemSincronizar(){
   if(!ses||baixando)return;baixando=true;
   try{estadoNuvem('⟳ Atualizando…');
