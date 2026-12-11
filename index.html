@@ -57,6 +57,11 @@ td input,td select{padding:7px 10px;font-size:14px;border-radius:10px}
 .res .sep{border-top:1px solid var(--line);margin-top:6px;padding-top:10px}
 .lado{border-left:6px solid var(--pri);background:#f6f8fd;border-radius:14px;padding:12px 14px;margin-top:14px}.lado-emp{border-left-color:#b7791f;background:#fdf8ee}.lado h3{margin:0 0 4px;font:800 17px var(--text);color:var(--pri-deep)}.lado-emp h3{color:#7a4f0e}.lado-sub{margin:0 0 8px;font-size:13px}
 #memCard{max-height:calc(100vh - 116px);overflow-y:auto}
+#tab-cliente .cols{grid-template-columns:minmax(0,1fr) 600px}
+.lados{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start;margin-top:4px}.lados .lado{margin-top:0;padding:10px 11px;min-width:0}.lados .li summary{font-size:13.5px}
+.lado .ltot.topo{margin:2px 0 6px;font-size:17px}
+@media(max-width:1120px){#tab-cliente .cols{grid-template-columns:minmax(0,1fr) 400px}.lados{grid-template-columns:1fr}.lados .lado+.lado{margin-top:0}}
+@media(max-width:820px) and (min-width:600px){.lados{grid-template-columns:1fr 1fr}}
 .li{border-bottom:1px solid var(--line)}.li summary{display:flex;justify-content:space-between;gap:10px;padding:8px 0;cursor:pointer;list-style:none;font-size:14.5px}.li summary::-webkit-details-marker{display:none}
 .li summary span::before{content:'▸';display:inline-block;width:14px;color:var(--mut);font-size:11px}.li[open] summary span::before{content:'▾'}
 .li summary b{white-space:nowrap;font-variant-numeric:tabular-nums}.li small{display:block;color:var(--mut);font-size:12.5px;line-height:1.45;padding:0 0 9px 14px}
@@ -260,6 +265,7 @@ header .conta{display:flex;align-items:center;gap:8px}
     <select id="tipoCarga" class="hide" aria-hidden="true" tabindex="-1"></select>
     <label class="chk" id="tpPerigosaL"><input type="checkbox" id="tpPerigosa"> É produto perigoso (inflamável, químico, tóxico; tem número ONU)</label>
     <p class="muted" id="cargaDica" style="margin:10px 0"></p>
+    <label id="subLoteL" class="hide" style="max-width:360px;margin-bottom:10px">Que tipo de peça?<select id="subLote"></select></label>
     <div id="blocoMedidas">
     <div class="grid g4">
       <label>Comprimento (m)<input id="mdC" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Ex.: 1,20"></label>
@@ -365,16 +371,20 @@ header .conta{display:flex;align-items:center;gap:8px}
     </div>
     <div id="precoTopo"></div>
     <div id="avisos"></div>
+    <div class="lados">
     <div class="lado lado-mot">
-     <h3 id="tituloMot">🚚 Vai para o motorista</h3>
-     <p class="muted lado-sub" id="subMot">O que o motorista recebe. Só isto sai na ordem de carregamento.</p>
+     <h3 id="tituloMot">🚚 Motorista</h3>
+     <p class="muted lado-sub" id="subMot">O que ele recebe. Só isto sai na ordem de carregamento.</p>
+     <div id="totM"></div>
      <div class="res" id="resM"><p class="muted">Preencha rota e carga. A memória de cálculo aparece aqui na hora.</p></div>
      <div id="avisosM"></div>
     </div>
     <div class="lado lado-emp">
-     <h3>🏢 Fica com a empresa</h3>
-     <p class="muted lado-sub">O que fica com a empresa. Nada daqui é pago ao motorista.</p>
+     <h3>🏢 Empresa</h3>
+     <p class="muted lado-sub">O que fica com a empresa. Nada daqui vai ao motorista.</p>
+     <div id="totE"></div>
      <div class="res" id="resE"></div>
+    </div>
     </div>
    </div>
   </div>
@@ -435,7 +445,7 @@ header .conta{display:flex;align-items:center;gap:8px}
  <div class="card">
   <h2>Tipos de veículo (terceiros)</h2>
   <p class="muted">O nº de eixos é o total da composição e define o piso ANTT. A capacidade serve para sugerir o veículo pelo peso. "Mercado R$/km" é opcional: se preenchido, a sugestão de frete ao motorista usa o maior entre o piso e esse valor.</p>
-  <table><thead><tr><th>Nome</th><th>Carroceria</th><th>Eixos</th><th class="n">Carga útil (kg)</th><th class="n">Compr. (m)</th><th class="n">Larg. (m)</th><th class="n">Alt. (m)</th><th class="n">Caixas</th><th class="n">Mercado R$/km</th><th></th></tr></thead><tbody id="tVeic"></tbody></table>
+  <table><thead><tr><th>Nome</th><th>Carroceria</th><th>Eixos</th><th class="n">Carga útil (kg)</th><th class="n">Compr. (m)</th><th class="n">Larg. (m)</th><th class="n">Alt. (m)</th><th class="n" title="Altura do piso até o chão. Vazio = 1,40 m na carga seca">Piso (m)</th><th class="n">Caixas</th><th class="n">Mercado R$/km</th><th></th></tr></thead><tbody id="tVeic"></tbody></table>
   <button class="b s sm" style="margin-top:10px" type="button" id="novoVeic">+ Veículo</button>
  </div>
  <div class="card">
@@ -551,7 +561,9 @@ function veicPadrao(){return[ // docs/08-estudo-veiculos.md: carga útil = menor
   {id:uid(),nome:"Bitruck graneleiro",carroceria:'graneleiro',eixos:4,cap:19000,comp:0,larg:0,alt:0,caixas:1,mercadoKm:0},
   {id:uid(),nome:"Bitruck frigorífico",carroceria:'frigo',eixos:4,cap:17000,comp:0,larg:0,alt:0,caixas:1,mercadoKm:0},
   {id:uid(),nome:"Carreta 2S2 baú",carroceria:'bau',eixos:4,cap:17000,comp:14.6,larg:2.48,alt:2.7,caixas:1,mercadoKm:0},
+  {id:uid(),nome:"Carreta 2S2 carga seca",carroceria:'aberta',eixos:4,cap:17000,comp:11.4,larg:0,alt:0,caixas:1,mercadoKm:0}, // SR 2 eixos 11,4 m (São Pedro); carga = a do 2S2 baú (SR aberto pesa menos: conservador)
   {id:uid(),nome:"Carreta 5 eixos baú",carroceria:'bau',eixos:5,cap:25000,comp:14.6,larg:2.48,alt:2.7,caixas:1,mercadoKm:0},
+  {id:uid(),nome:"Carreta 5 eixos carga seca",carroceria:'aberta',eixos:5,cap:26000,comp:12.0,larg:0,alt:0,caixas:1,mercadoKm:0}, // 2S3 aberta 12 m, 27 t [F17]; 41.500 − 7.500 − 7.600
   {id:uid(),nome:"Carreta 5 eixos graneleiro",carroceria:'graneleiro',eixos:5,cap:26000,comp:12.4,larg:2.45,alt:1.62,caixas:1,mercadoKm:0},
   {id:uid(),nome:"Carreta 5 eixos tanque",carroceria:'tanque',eixos:5,cap:24000,comp:0,larg:0,alt:0,caixas:1,mercadoKm:0},
   {id:uid(),nome:"Carreta 5 eixos silo pressurizado",carroceria:'tanqueP',eixos:5,cap:26000,comp:0,larg:0,alt:0,caixas:1,mercadoKm:0},
@@ -559,6 +571,8 @@ function veicPadrao(){return[ // docs/08-estudo-veiculos.md: carga útil = menor
   {id:uid(),nome:"Carreta LS baú",carroceria:'bau',eixos:6,cap:30000,comp:15.2,larg:2.48,alt:2.7,caixas:1,mercadoKm:0},
   {id:uid(),nome:"Carreta LS graneleiro",carroceria:'graneleiro',eixos:6,cap:30000,comp:13.5,larg:0,alt:0,caixas:1,mercadoKm:0},
   {id:uid(),nome:"Carreta LS carga seca",carroceria:'aberta',eixos:6,cap:30000,comp:13.5,larg:0,alt:0,caixas:1,mercadoKm:0},
+  {id:uid(),nome:"Prancha 3 eixos rebaixada",carroceria:'prancha',eixos:6,cap:27000,comp:0,larg:2.6,alt:0,piso:0.86,caixas:1,mercadoKm:0}, // piso a 0,86 m do chão (Cunzolo); 48.500 − 9.500 cavalo − 11.700 tara (AIZ 3 eixos)
+  {id:uid(),nome:"Prancha 4 eixos",carroceria:'prancha',eixos:7,cap:40000,comp:0,larg:2.6,alt:0,piso:0,caixas:1,mercadoKm:0,aet:true}, // AIZ 4 eixos: PBTC 66 t, tara 16.375; sempre com AET; altura do piso sem fonte
   {id:uid(),nome:"Carreta LS basculante",carroceria:'basculante',eixos:6,cap:30000,comp:0,larg:0,alt:0,caixas:1,mercadoKm:0,m3:45},
   {id:uid(),nome:"Carreta LS frigorífico",carroceria:'frigo',eixos:6,cap:28000,comp:14.6,larg:2.46,alt:2.5,caixas:1,mercadoKm:0},
   {id:uid(),nome:"Carreta LS tanque",carroceria:'tanque',eixos:6,cap:29000,comp:0,larg:0,alt:0,caixas:1,mercadoKm:0},
@@ -568,6 +582,10 @@ function veicPadrao(){return[ // docs/08-estudo-veiculos.md: carga útil = menor
   {id:uid(),nome:"Bitrem tanque",carroceria:'tanque',eixos:7,cap:34000,comp:0,larg:0,alt:0,caixas:2,mercadoKm:0},
   {id:uid(),nome:"Rodotrem baú",carroceria:'bau',eixos:9,cap:45000,comp:12.4,larg:2.48,alt:2.7,caixas:2,mercadoKm:0,aet:true},
   {id:uid(),nome:"Rodotrem graneleiro",carroceria:'graneleiro',eixos:9,cap:48000,comp:12.0,larg:0,alt:0,caixas:2,mercadoKm:0,aet:true}]}
+// 11/12/2026: carga seca 2S2 e 5 eixos e prancha entram no cadastro de quem já usa o app (só os que faltam, pelo nome)
+const VEIC_NOVOS=['Carreta 2S2 carga seca','Carreta 5 eixos carga seca','Prancha 3 eixos rebaixada','Prancha 4 eixos'];
+function migrarVeic(){if((+db.veicV||0)>=2)return false;const tem=new Set(db.veiculos.map(v=>v.nome));
+  veicPadrao().filter(v=>VEIC_NOVOS.includes(v.nome)&&!tem.has(v.nome)).forEach(v=>db.veiculos.push(v));db.veicV=2;return true}
 const LOGO_PADRAO='data:image/jpeg;base64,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';
 const uid=()=>Math.random().toString(36).slice(2,10);
 const padrao=()=>({
@@ -584,7 +602,7 @@ const padrao=()=>({
     {id:uid(),nome:'Plástico bolha',un:'m',preco:3.2},
     {id:uid(),nome:'Palete',un:'un',preco:45},
     {id:uid(),nome:'Filme stretch',un:'rolo',preco:38}],
-  frac:fracPadrao(),adicionais:adicPadrao(),
+  frac:fracPadrao(),adicionais:adicPadrao(),veicV:2,
   orcamentos:[],seq:0});
 function fracPadrao(){return{fator:300,despacho:35,minimo:120,faixas:[{ate:100,rs:0.35},{ate:300,rs:0.5},{ate:600,rs:0.7},{ate:1000,rs:0.95},{ate:2000,rs:1.3},{ate:4000,rs:1.7}]}}
 function adicPadrao(){return[
@@ -599,7 +617,7 @@ function adicPadrao(){return[
   {id:uid(),chave:'perigosa',nome:'Carga perigosa',tipo:'pct',valor:20}]}
 let db,ses=null; // ses = sessão do banco compartilhado (preenchida em nuvemIniciar)
 try{db=JSON.parse(localStorage.getItem(KEY))||padrao()}catch(e){db=padrao()}
-if(!db.empresa.logo)db.empresa.logo=LOGO_PADRAO;if(db.veiculos.some(v=>'custoKm' in v))db.veiculos=veicPadrao();if(!db.frac)db.frac=fracPadrao();if(!db.veiculos.every(v=>'carroceria' in v))db.veiculos=veicPadrao();{const P=veicPadrao();db.veiculos.forEach(v=>{if(!('m3' in v))v.m3=(P.find(x=>x.nome===v.nome)||{}).m3||0})}if(!db.adicionais)db.adicionais=adicPadrao();
+if(!db.empresa.logo)db.empresa.logo=LOGO_PADRAO;if(db.veiculos.some(v=>'custoKm' in v))db.veiculos=veicPadrao();if(!db.frac)db.frac=fracPadrao();if(!db.veiculos.every(v=>'carroceria' in v))db.veiculos=veicPadrao();{const P=veicPadrao();db.veiculos.forEach(v=>{if(!('m3' in v))v.m3=(P.find(x=>x.nome===v.nome)||{}).m3||0})}if(!db.adicionais)db.adicionais=adicPadrao();migrarVeic();
 const salvarDB=()=>{localStorage.setItem(KEY,JSON.stringify(db));try{avisoBackup()}catch(e){}if(ses){marcarPendentes();agendarEnvio()}};
 
 /* ================= ÚTEIS ================= */
@@ -962,7 +980,7 @@ function novoOrc(){
   document.querySelectorAll('#tab-cliente input:not([type=checkbox]):not([type=radio]),#tab-cliente textarea').forEach(i=>i.value='');
   $('pedagio').value=0;$('valorMerc').value=0;$('desconto').value=0;$('mAdiant').value=50;$('mFormaPag').selectedIndex=0;
   $('margem').value=db.empresa.margem;$('validade').value=db.empresa.validade;$('pagamento').value=db.empresa.pagamento;
-  $('status').value='Orçamento';$('oUf').value='';$('dUf').value='';$('veiculo').value='';$('modalidade').value='lotacao';$('tipoCarga').value='Carga Geral';$('retVazio').checked=false;sincTipoUI();aplicarModalidade();renderAdic();
+  $('status').value='Orçamento';$('oUf').value='';$('dUf').value='';$('veiculo').value='';$('modalidade').value='lotacao';$('tipoCarga').value='Carga Geral';$('subLote').value='chapas';$('retVazio').checked=false;sincTipoUI();aplicarModalidade();renderAdic();
   $('tituloOrc').textContent='Novo frete';geoMsg('');renderItens();atualizar();
 }
 function addItem(tipo){
@@ -998,17 +1016,28 @@ $('volume').addEventListener('change',()=>{if(!$('volume').value){atual.volManua
 const LIM_FRAC={kg:1000,m3:5,comp:3}; // até aqui a carga vai junto com outras (fracionada); peça com mais de 3 m vai em lotação
 const CARROC={bau:'Baú/sider',sider:'Sider',aberta:'Carga seca aberta',graneleiro:'Graneleiro',basculante:'Basculante',frigo:'Baú frigorífico',tanque:'Tanque',tanqueP:'Tanque pressurizado',conteiner:'Porta-contêiner',prancha:'Prancha'};
 // carrocerias que atendem cada tipo de carga da tabela ANTT (perigosa usa a mesma do tipo base)
-const CARROC_TIPO={'carga geral':['bau','sider','aberta'],'neogranel':['aberta','sider','graneleiro','bau'],'granel sólido':['graneleiro','basculante'],'granel líquido':['tanque'],'frigorificada ou aquecida':['frigo'],'conteinerizada':['conteiner'],'carga granel pressurizada':['tanqueP']};
+const CARROC_TIPO={'carga geral':['bau','sider','aberta'],'neogranel':['aberta','sider','bau','prancha'],'granel sólido':['graneleiro','basculante'],'granel líquido':['tanque'],'frigorificada ou aquecida':['frigo'],'conteinerizada':['conteiner'],'carga granel pressurizada':['tanqueP']};
 const APROV=0.85;      // parte do volume do baú que se aproveita de verdade (sobra entre volumes)
 const ALT_PISO=1.4;    // altura média do piso da carroceria até o chão (m), para checar o limite de 4,40 m
-function carrocAceitas(tipo){const t=normTipo(tipo).toLowerCase().replace(/^perigosa \((.*)\)$/,'$1');return CARROC_TIPO[t]||Object.keys(CARROC)}
+// peças soltas (Neogranel): o tipo de peça decide a carroceria. Graneleiro fica só para grãos e granel.
+// prancha entra por último: só quando a peça não cabe na altura da carga seca (o de menos eixos vem antes)
+const SUB_LOTE={chapas:{t:'Chapas, perfis, tubos ou madeira',c:['aberta','sider','bau','prancha']},
+  bobinas:{t:'Bobinas de aço',c:['aberta','sider','prancha']},
+  estruturas:{t:'Tanques e estruturas grandes',c:['aberta','prancha']},
+  maquinas:{t:'Tratores, máquinas e veículos',c:['aberta','prancha']}};
+const subLote=()=>($('subLote')&&SUB_LOTE[$('subLote').value])?$('subLote').value:'chapas';
+function carrocAceitas(tipo){const t=normTipo(tipo).toLowerCase().replace(/^perigosa \((.*)\)$/,'$1');
+  if(t==='neogranel')return SUB_LOTE[subLote()].c;return CARROC_TIPO[t]||Object.keys(CARROC)}
+const pisoV=v=>num(v.piso)||(['aberta','prancha'].includes(v.carroceria)?ALT_PISO:0); // altura do piso até o chão (m)
+// menor altura de piso entre os veículos que servem para a carga: até onde a peça pode ir sem passar de 4,40 m
+const pisoMin=tipo=>Math.min(ALT_PISO,...db.veiculos.filter(v=>carrocAceitas(tipo).includes(v.carroceria)&&num(v.piso)).map(v=>num(v.piso)));
 // medidas do veículo; a que falta no cadastro é estimada: comprimento do irmão de mesmo porte (mesma 1ª palavra do nome,
 // eixos e caixas, ex.: "Toco carga seca" usa o "Toco baú"); carroceria aberta usa a largura legal e a altura até 4,40 m
 function dimV(v){const aberta=['aberta','prancha'].includes(v.carroceria),p=x=>String(x.nome||'').trim().split(/\s+/)[0].toLowerCase();
   let comp=num(v.comp);
   if(!comp){const irm=db.veiculos.filter(x=>x.id!==v.id&&num(x.comp)&&p(x)===p(v)&&num(x.eixos)===num(v.eixos)&&(num(x.caixas)||1)===(num(v.caixas)||1));
     comp=irm.length?Math.max(...irm.map(x=>num(x.comp))):0}
-  return{comp,larg:num(v.larg)||(aberta?2.45:0),alt:num(v.alt)||(aberta?4.4-ALT_PISO:0)}}
+  return{comp,larg:num(v.larg)||(aberta?2.6:0),alt:num(v.alt)||(aberta?4.4-pisoV(v):0)}}
 const m3V=v=>{const d=dimV(v);return d.comp&&d.larg&&d.alt?(num(v.caixas)||1)*d.comp*d.larg*d.alt:num(v.m3)};
 const cubMedidas=()=>{const m=['mdC','mdL','mdA','mdQ'].map(x=>num($(x).value));return m[0]&&m[1]&&m[2]?Math.round(m[0]*m[1]*m[2]*(m[3]||1)*100)/100:0}; // medidas em metros
 const m2=x=>num(x).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -1066,7 +1095,7 @@ function infoVeiculo(){
   const lista=[...db.veiculos].filter(x=>ok.includes(x.carroceria||'bau')).sort(ordemV(c.tipo)),i=lista.findIndex(x=>x.id===v.id);
   // peça maior que o piso de qualquer veículo: avisa uma vez e não culpa cada caminhão por isso
   const maxC=Math.max(0,...db.veiculos.map(x=>num(x.comp))),gPeca=c.peca?Math.max(c.peca[0],c.peca[1]):0,longa=maxC&&gPeca>maxC;
-  const excede=c.peca&&([...c.peca].slice(0,2).sort((x,y)=>x-y)[0]>2.6||c.peca[2]+ALT_PISO>4.4); // o aviso de carga excedente já explica
+  const excede=c.peca&&([...c.peca].slice(0,2).sort((x,y)=>x-y)[0]>2.6||c.peca[2]+pisoMin(c.tipo)>4.4); // o aviso de carga excedente já explica
   const semPiso=M=>longa||excede?M.filter(m=>!m.includes('não cabe')):M;
   if(i>0&&!atual.veicManual){const m=semPiso(naoCabe(lista[i-1],c));if(m.length)N.push(['',`Por que não um menor? ${esc(lista[i-1].nome)}: ${esc(m[0])}.`])}
   if(longa)N.push(['n-err',`Volume de ${n1(gPeca)} m de comprimento é maior que o piso de qualquer veículo da lista (até ${n1(maxC)} m). Confira a medida. Se estiver certa, precisa de carreta extensiva com AET do DNIT.`]);
@@ -1076,7 +1105,13 @@ function infoVeiculo(){
     const viagens=Math.max(c.peso&&maior.cap?Math.ceil(c.peso/maior.cap):1,c.vol&&vm?Math.ceil(c.vol/(vm*APROV)):1);
     N.push(['n-err',`Atenção: ${esc(mv.join('; '))}.${viagens>1?` Divida em cerca de ${viagens} viagens ou troque`:' Troque'} o veículo em "Mais opções".`])}
   if(v.carroceria==='aberta')N.push(['','Carroceria aberta: a carga vai coberta com lona e bem amarrada. Para carga que não pode molhar, prefira baú.']);
-  if(v.aet)N.push(['n-al','Rodotrem só roda com AET do DNIT (de dia, até 80 km/h). Confira se o terceiro tem a autorização.']);
+  if(v.aet)N.push(['n-al',v.carroceria==='prancha'?'Prancha de 4 eixos só roda com AET do DNIT e, conforme a carga, com escolta. Confira se o transportador tem a autorização.':'Rodotrem só roda com AET do DNIT (de dia, até 80 km/h). Confira se o terceiro tem a autorização.']);
+  if(/neogranel/i.test(normTipo(c.tipo))){const s=subLote(),pr=v.carroceria==='prancha';
+    if(s==='bobinas')N.push(['n-al','Bobina de aço: vai sobre berço (cama) próprio, com calços e amarrada com cintas ou correntes. Confirme se o caminhão tem berço para bobina.']);
+    if(s==='maquinas')N.push(['n-al',pr?'Prancha: a máquina sobe pela rampa, vai calçada e presa com correntes.':'Máquina na carga seca: precisa de rampa ou guindaste para embarcar, calços nas rodas e correntes. Sem rampa no local, use prancha.']);
+    if(s==='estruturas')N.push(['','Tanque ou estrutura: o caminhão é escolhido pelas medidas, não pelo peso. Amarre com cintas e proteja as quinas para não amassar a chapa.']);
+    if(s==='chapas')N.push(['','Chapas, perfis e tubos: amarração com cintas ou correntes e cantoneiras nas quinas. Madeira vai lonada.']);
+    if(pr&&!v.aet)N.push(['','Prancha só foi indicada porque a peça não cabe na altura da carga seca (piso a 1,40 m do chão; na prancha rebaixada, a '+n1(pisoV(v))+' m).'])}
   if(excede)
     N.push(['n-err','Carga excedente: mais de 2,60 m de largura ou passando de 4,40 m de altura no caminhão. Precisa de AET do DNIT, prancha e às vezes escolta.']);
   return{v,m3,pp:c.peso&&v.cap?Math.round(c.peso/v.cap*100):0,pv:c.vol&&m3?Math.round(c.vol/(m3*APROV)*100):0,N}}
@@ -1111,7 +1146,7 @@ function lerForm(){
    origem:{cep:$('oCep').value,uf:$('oUf').value,cidade:$('oCidade').value.trim(),end:$('oEnd').value.trim()},
    destino:{cep:$('dCep').value,uf:$('dUf').value,cidade:$('dCidade').value.trim(),end:$('dEnd').value.trim()},
    km:num($('km').value),idaVolta:false,pedagio:num($('pedagio').value),
-   modalidade:$('modalidade').value,tipoCarga:$('tipoCarga').value,tipoUI:atual.tipoUI||null,retVazio:$('retVazio').checked,volumes:num($('volumes').value)||num($('mdQ').value),volume:num($('volume').value),adic:atual.adic.map(x=>({...x})),rota:atual.rota,
+   modalidade:$('modalidade').value,tipoCarga:$('tipoCarga').value,tipoUI:atual.tipoUI||null,subLote:subLote(),retVazio:$('retVazio').checked,volumes:num($('volumes').value)||num($('mdQ').value),volume:num($('volume').value),adic:atual.adic.map(x=>({...x})),rota:atual.rota,
    carga:$('carga').value.trim(),peso:num($('peso').value),valorMerc:num($('valorMerc').value),medidas:{c:num($('mdC').value),l:num($('mdL').value),a:num($('mdA').value),un:'m',q:num($('mdQ').value),emp:$('mdEmp').checked},riscos:atual.riscos||null,veicManual:!!atual.veicManual,modManual:!!atual.modManual,
    veic,dias:0,freteTerc:atual.freteManual?num($('freteTerc').value):null,pedManual:!!atual.pedManual,rotas:atual.rotas||null,rotaIdx:atual.rotaIdx??null,rotaManual:!!atual.rotaManual,recebido:!!atual.recebido,pagoMot:!!atual.pagoMot,
    mot:{nome:$('mNome').value.trim(),doc:$('mDoc').value.trim(),tel:$('mTel').value.trim(),rntrc:$('mRntrc').value.trim(),placa:$('mPlaca').value.trim(),placa2:$('mPlaca2').value.trim(),ciot:$('mCiot').value.trim(),coleta:$('mColeta').value,obs:$('mObs').value.trim(),adiant:num($('mAdiant').value),formaPag:$('mFormaPag').value},prazo:$('prazo').value.trim()||($('prazo').placeholder.startsWith('cerca')?$('prazo').placeholder:''),itens:atual.itens.map(x=>({...x})),
@@ -1174,7 +1209,7 @@ function atualizar(){
   $('geoAlertas').innerHTML=blocoRisco()+(((d=>d.length?`<div class="notas" style="margin-top:4px">${d.map(t=>`<div>${esc(t)}</div>`).join('')}</div>`:'')(dicasGeo(o)))+blocoSNV(o))||'<p class="muted">Os avisos aparecem quando a rota for calculada.</p>';
   renderAuto(o,c);renderRotas(o);
   $('avisos').innerHTML=c.avisos.map(([t,m])=>`<div class="msg ${t}">${esc(m)}</div>`).join('');
-  if(c.erro||(!o.km&&!o.peso)){$('barraPreco').classList.add('hide');$('avisosM').innerHTML='';$('precoTopo').innerHTML='';$('resM').innerHTML='<p class="muted">Preencha rota e carga. A memória de cálculo aparece aqui na hora.</p>';$('resE').innerHTML='';return}
+  if(c.erro||(!o.km&&!o.peso)){$('barraPreco').classList.add('hide');$('avisosM').innerHTML='';$('precoTopo').innerHTML='';$('totM').innerHTML='';$('totE').innerHTML='';$('resM').innerHTML='<p class="muted">Preencha rota e carga. A memória de cálculo aparece aqui na hora.</p>';$('resE').innerHTML='';return}
   $('bpValor').textContent=brl(c.total);$('barraPreco').classList.toggle('hide',!c.total||$('tab-cliente').classList.contains('hide'));
   renderMotorista(o,c);
 }
@@ -1289,20 +1324,20 @@ function renderMotorista(o,c){
   const quem=c.frac?'parceiro':'motorista';
   const li=(n,v,conta,cl='')=>`<details class="li ${cl}"><summary><span>${n}</span><b>${v}</b></summary>${conta?`<small>${esc(conta)}</small>`:''}</details>`;
   const mem=memoriaMotorista(o,c),ref=mem.filter(m=>/^(Piso|Refer)/.test(m.i)),itM=mem.filter(m=>!/^(Piso|Refer)/.test(m.i));
-  $('tituloMot').textContent=c.frac?'🚚 Vai para o parceiro (fracionada)':'🚚 Vai para o motorista';
-  $('subMot').textContent=c.frac?'O que o parceiro da carga fracionada recebe.':'O que o motorista recebe. Só isto sai na ordem de carregamento.';
+  $('tituloMot').textContent=c.frac?'🚚 Parceiro (fracionada)':'🚚 Motorista';
+  $('subMot').textContent=c.frac?'O que o parceiro da carga fracionada recebe.':'O que ele recebe. Só isto sai na ordem de carregamento.';
+  $('totM').innerHTML=`<div class="ltot topo"><span>Total</span><span>${brl(tot)}</span></div>`+
+    (c.frac?'':`<p class="lnota" style="margin:0 2px 6px">Adiantamento ${brl(adiant)} (${o.mot.adiant}% + vale-pedágio) · saldo na entrega ${brl(tot-adiant)}</p>`);
   $('resM').innerHTML=itM.map(m=>li(esc(m.i.replace(/^Adicional: /,'Adicional — ').replace('Frete combinado com o motorista','Frete combinado')),m.t?esc(m.t):brl(m.v),m.c)).join('')+
-    `<div class="ltot"><span>Total ao ${quem}</span><span>${brl(tot)}</span></div>`+
-    (c.frac?'':`<p class="lnota">Adiantamento ${brl(adiant)} (${o.mot.adiant}% + vale-pedágio) · saldo na entrega ${brl(tot-adiant)}</p>`)+
     (ref.length?'<div style="margin-top:8px">'+ref.map(m=>li(esc(m.i)+' <small style="display:inline;padding:0">(só referência, não soma)</small>',brl(m.v),m.c,'ref')).join('')+'</div>':'');
   const E=memoriaEmpresa(o,c),get=re=>E.find(m=>re.test(m.i));
   const itE=[...E.filter(m=>m.g==='custo'),get(/^Impostos/),get(/^Margem/)].filter(Boolean);
   const totEmp=r2(c.total-tot),nomeE=m=>/^Impostos/.test(m.i)?`Impostos (${o.empresaCfg.regime==='simples'?'Simples '+pct(o.empresaCfg.aliqSimples):'ICMS + outros'})`:/^Margem/.test(m.i)?`Margem da empresa (${c.margemReal.toFixed(1).replace('.',',')}%)`:m.i.replace(' (ad valorem)','').replace(' (gerenciamento de risco)','');
-  $('resE').innerHTML=itE.map(m=>li(esc(nomeE(m)),brl(m.v),m.c)).join('')+
-    `<div class="ltot"><span>Total da empresa</span><span>${brl(totEmp)}</span></div>`;
+  $('totE').innerHTML=`<div class="ltot topo"><span>Total</span><span>${brl(totEmp)}</span></div>`;
+  $('resE').innerHTML=itE.map(m=>li(esc(nomeE(m)),brl(m.v),m.c)).join('');
   const pr=get(/^Preço/);
   $('precoTopo').innerHTML=`<div class="preco"><span>Preço do cliente</span><strong>${brl(c.total)}</strong>
-    <div class="pt-l"><i>🚚 ${quem==='motorista'?'Motorista':'Parceiro'}</i><b>${brl(tot)}</b></div><div class="pt-l"><i>🏢 Empresa</i><b>${brl(totEmp)}</b></div>${c.kmT?`<small>${brl(c.total/c.kmT)} por km</small>`:''}
+    <div class="pt-l"><i>= 🚚 ${quem==='motorista'?'Motorista':'Parceiro'} ${brl(tot)} + 🏢 Empresa ${brl(totEmp)}</i></div>${c.kmT?`<small>${brl(c.total/c.kmT)} por km</small>`:''}
     ${pr?`<details><summary>Como o preço é calculado</summary><small>${esc(pr.c)}</small></details>`:''}</div>`;
   const av=c.avisos.filter(a=>/piso/i.test(a[1]));
   if(['Aprovado','Em coleta','Em trânsito','Entregue'].includes(normStatus(o.status))&&!c.frac&&(!o.mot.nome||!o.mot.rntrc))av.push(['warn','Frete aprovado: preencha o motorista e o RNTRC antes da coleta.']);
@@ -1503,7 +1538,7 @@ function carregar(o,copia){
   const set=(id,v)=>$(id).value=v??'';
   set('cNome',o.cliente.nome);set('cDoc',o.cliente.doc);set('cTel',o.cliente.tel);set('cEmail',o.cliente.email);
   for(const[p,g]of[['o',o.origem],['d',o.destino]]){set(p+'Cep',g.cep);set(p+'Uf',g.uf);set(p+'Cidade',g.cidade);set(p+'End',g.end);carregarMunicipios(p)}
-  set('km',o.km);set('pedagio',o.pedagio);set('carga',o.carga);set('peso',o.peso||'');set('modalidade',o.modalidade||'lotacao');set('tipoCarga',normTipo(o.tipoCarga));atual.tipoUI=o.tipoUI||null;sincTipoUI();$('retVazio').checked=!!o.retVazio;set('volumes',o.volumes||'');set('volume',o.volume||'');aplicarModalidade();renderAdic();set('valorMerc',o.valorMerc);
+  set('km',o.km);set('pedagio',o.pedagio);set('carga',o.carga);set('peso',o.peso||'');set('modalidade',o.modalidade||'lotacao');set('tipoCarga',normTipo(o.tipoCarga));atual.tipoUI=o.tipoUI||null;$('subLote').value=SUB_LOTE[o.subLote]?o.subLote:'chapas';sincTipoUI();$('retVazio').checked=!!o.retVazio;set('volumes',o.volumes||'');set('volume',o.volume||'');aplicarModalidade();renderAdic();set('valorMerc',o.valorMerc);
   preencherSelects();set('veiculo',db.veiculos.some(v=>v.id===o.veic?.id)?o.veic.id:'');
   set('prazo',o.prazo);set('freteTerc',o.freteTerc??'');
   {const m=o.medidas||{},mm=medM(o.medidas);set('mdC',mm.c||'');set('mdL',mm.l||'');set('mdA',mm.a||'');set('mdQ',m.q||'');$('mdEmp').checked=m.emp!==false;atual.riscos=o.riscos||null;const vm=cubMedidas();atual.volManual=!!o.volume&&(!vm||Math.abs(vm-o.volume)>0.01);renderCub()}
@@ -1522,8 +1557,8 @@ $('modalidade').onchange=()=>{atual.modManual=true;aplicarModalidade();atualizar
 const TIPOS_UI=[
   {k:'geral',ic:'📦',t:'Caixas, paletes e sacaria',d:'produto embalado',antt:'Carga Geral',per:'Perigosa (carga geral)',med:1,
    dica:'Medidas de cada volume (caixa, palete, peça). A cubagem sai sozinha.'},
-  {k:'lote',ic:'🪵',t:'Madeira, ferro, bobinas, veículos',d:'lotes soltos, sem embalagem',antt:'Neogranel',per:'Perigosa (carga geral)',med:1,
-   dica:'Medidas de cada peça ou lote. Costuma ir em carroceria aberta ou sider.'},
+  {k:'lote',ic:'🪵',t:'Chapas, bobinas, tanques, tratores',d:'peças soltas, madeira, máquinas',antt:'Neogranel',per:'Perigosa (carga geral)',med:1,
+   dica:'Escolha o tipo de peça e informe as medidas de cada uma. Vai em carga seca (carreta aberta) ou sider; prancha só quando a peça é alta demais.'},
   {k:'frio',ic:'❄️',t:'Refrigerada ou congelada',d:'alimento, remédio, carne',antt:'Frigorificada ou Aquecida',per:'Perigosa (frigorificada ou aquecida)',med:1,
    dica:'Medidas de cada volume. Vai em baú frigorífico, com a temperatura controlada.'},
   {k:'granel',ic:'🌾',t:'Grãos, farelo, areia, minério',d:'a granel, sem embalagem',antt:'Granel sólido',per:'Perigosa (granel sólido)',med:0,
@@ -1544,7 +1579,9 @@ function sincTipoUI(){const{T,per}=tipoUIde($('tipoCarga').value);
   const r=document.querySelector(`#tiposCarga input[value="${T.k}"]`);if(r&&!r.checked)r.checked=true;
   $('tpPerigosa').checked=per;$('tpPerigosaL').classList.toggle('hide',!T.per);
   $('blocoMedidas').classList.toggle('hide',!T.med);document.querySelectorAll('.so-medidas').forEach(e=>e.classList.toggle('hide',!T.med));
-  $('cargaDica').textContent=T.dica}
+  $('cargaDica').textContent=T.dica;$('subLoteL').classList.toggle('hide',T.k!=='lote')}
+$('subLote').innerHTML=Object.entries(SUB_LOTE).map(([k,x])=>`<option value="${k}">${x.t}</option>`).join('');
+$('subLote').onchange=()=>{atual.veicManual=false;autoLogistica();atualizar()};
 function escolherTipo(){const k=(document.querySelector('#tiposCarga input:checked')||{}).value||'geral',T=TIPOS_UI.find(x=>x.k===k);
   const antes=$('tipoCarga').value,novo=$('tpPerigosa').checked&&T.per?T.per:T.antt;atual.tipoUI=k;
   if(!T.med&&['mdC','mdL','mdA','mdQ'].some(x=>$(x).value)){['mdC','mdL','mdA','mdQ'].forEach(x=>$(x).value='');if(!atual.volManual)$('volume').value=''} // granel/contêiner não usa medidas de volume
@@ -1638,7 +1675,7 @@ function dicasGeo(o){
 }
 
 /* ================= CADASTROS ================= */
-const CAMPOS={veiculos:[['nome','text'],['carroceria','carroc'],['eixos','number'],['cap','number'],['comp','number'],['larg','number'],['alt','number'],['caixas','number'],['mercadoKm','number']],
+const CAMPOS={veiculos:[['nome','text'],['carroceria','carroc'],['eixos','number'],['cap','number'],['comp','number'],['larg','number'],['alt','number'],['piso','number'],['caixas','number'],['mercadoKm','number']],
   servicos:[['nome','text'],['un','text'],['preco','number']],materiais:[['nome','text'],['un','text'],['preco','number']]};
 const TAB={veiculos:'tVeic',servicos:'tServ',materiais:'tMat'};
 function renderCad(){
@@ -1813,7 +1850,7 @@ async function nuvemSincronizar(){
     const L=rows.map(r=>r.dados).filter(o=>!p.del.has(o.id));
     for(const id of p.orc){const o=local.get(id);if(!o)continue;const i=L.findIndex(x=>x.id===id);if(i>=0)L[i]=o;else L.push(o)}
     L.sort((a,b)=>new Date(b.data)-new Date(a.data));db.orcamentos=L;
-    if(cfg&&cfg[0]){sincCfg=canon(cfg[0].dados);if(!p.cfg){const k=db.empresa.orsKey;Object.assign(db,cfg[0].dados);if(k)db.empresa.orsKey=k;if(!db.empresa.logo)db.empresa.logo=LOGO_PADRAO;renderEmp()}}
+    if(cfg&&cfg[0]){sincCfg=canon(cfg[0].dados);if(!p.cfg){const k=db.empresa.orsKey;Object.assign(db,cfg[0].dados);if(k)db.empresa.orsKey=k;if(migrarVeic()){p.cfg=true;gravarPend(p)}if(!db.empresa.logo)db.empresa.logo=LOGO_PADRAO;renderEmp()}}
     else{sincCfg=null;p.cfg=true;gravarPend(p)}
     localStorage.setItem(KEY_INI,'1');localStorage.setItem(KEY,JSON.stringify(db));
     ultimaBaixa=Date.now();nuvemOk=true;redesenharAbaAtual();
