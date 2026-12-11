@@ -65,6 +65,13 @@ td input,td select{padding:7px 10px;font-size:14px;border-radius:10px}
 .muted{color:var(--mut);font-size:13px;font-weight:500}
 .pill{display:inline-block;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:700;background:var(--sand)}
 .hide{display:none!important}
+.tipos{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:8px;margin:2px 0 8px}
+.tipos label{flex-direction:row;align-items:flex-start;gap:10px;border:1.5px solid #d9dccf;border-radius:var(--r-in);padding:10px 12px;cursor:pointer;background:#fff;color:var(--ink);font-size:14px;position:relative}
+.tipos label .ic{font-size:20px;line-height:1}
+.tipos label small{display:block;font-weight:500;color:var(--mut);font-size:12.5px;margin-top:2px}
+.tipos input{position:absolute;opacity:0;pointer-events:none}
+.tipos label:has(input:checked){border-color:var(--pri);background:var(--pri-soft);color:var(--pri-deep)}
+.tipos label:focus-within{box-shadow:0 0 0 4px var(--pri-soft)}
 details.mais{margin-top:12px}details.mais>summary{cursor:pointer;color:var(--pri);font-weight:700;padding:8px 0;list-style:none}
 details.mais>summary::before{content:'＋ ';}details.mais[open]>summary::before{content:'－ ';}
 .auto{background:var(--sand);border-radius:18px;padding:14px 16px;font-size:14px}.auto b{color:var(--pri-deep)}
@@ -232,7 +239,12 @@ header .conta{display:flex;align-items:center;gap:8px}
 
    <div class="card">
     <h2><span class="num">2</span>A carga</h2>
-    <p class="muted" style="margin:-6px 0 10px">Medidas de cada volume (caixa, palete, peça). A cubagem sai sozinha.</p>
+    <p class="muted" style="margin:-6px 0 8px"><b>O que vai ser transportado?</b> Isso escolhe o tipo de caminhão e a tabela do piso ANTT.</p>
+    <div class="tipos" id="tiposCarga" role="radiogroup" aria-label="Tipo de carga"></div>
+    <select id="tipoCarga" class="hide" aria-hidden="true" tabindex="-1"></select>
+    <label class="chk" id="tpPerigosaL"><input type="checkbox" id="tpPerigosa"> É produto perigoso (inflamável, químico, tóxico; tem número ONU)</label>
+    <p class="muted" id="cargaDica" style="margin:10px 0"></p>
+    <div id="blocoMedidas">
     <div class="grid g4">
       <label>Comprimento (cm)<input id="mdC" type="number" min="0" inputmode="decimal"></label>
       <label>Largura (cm)<input id="mdL" type="number" min="0" inputmode="decimal"></label>
@@ -240,13 +252,14 @@ header .conta{display:flex;align-items:center;gap:8px}
       <label>Quantidade de volumes<input id="mdQ" type="number" min="0" step="1" inputmode="numeric"></label>
     </div>
     <label class="chk" style="margin-top:8px"><input type="checkbox" id="mdEmp" checked> Os volumes podem ser empilhados</label>
+    </div>
     <div class="grid g3" style="margin-top:12px">
       <label>Peso total (kg) *<input id="peso" type="number" min="0" inputmode="decimal"></label>
       <label>Cubagem (m³), opcional<input id="volume" type="number" min="0" step="0.01" placeholder="só se o cliente passar"></label>
       <label>Valor da nota fiscal (R$)<input id="valorMerc" type="number" min="0" step="0.01" value="0"></label>
     </div>
     <div id="mdRes"></div>
-    <p class="muted" style="margin-top:8px">Um palete PBR tem 120 × 100 cm. Com as medidas, o sistema confere se cada volume cabe no veículo e quanto chão ocupa.</p>
+    <p class="muted so-medidas" style="margin-top:8px">Um palete PBR tem 120 × 100 cm. Com as medidas, o sistema confere se cada volume cabe no veículo e quanto chão ocupa.</p>
     <div id="autoInfo" style="margin-top:10px"></div>
    </div>
 
@@ -265,7 +278,6 @@ header .conta{display:flex;align-items:center;gap:8px}
       <label>E-mail do cliente<input id="cEmail" type="email"></label>
       <label>Modalidade<select id="modalidade"><option value="lotacao">Caminhão só para esta carga</option><option value="fracionada">Junto com outras cargas (por kg)</option></select></label>
       <label class="so-lot">Tipo de veículo<select id="veiculo"></select></label>
-      <label>Tipo de carga<select id="tipoCarga"></select></label>
       <label>Descrição da carga<input id="carga" placeholder="ex.: 12 paletes de alimentos"></label>
       <label>Nº de volumes<input id="volumes" type="number" min="0" step="1"></label>
       <label>Prazo de entrega<input id="prazo" placeholder="automático pela rota"></label>
@@ -787,10 +799,10 @@ function preencherSelects(){
 }
 function novoOrc(){
   atual={id:null,numero:null,data:null,itens:[],veic:null,adic:[],rota:null,freteManual:false,recebido:false,pagoMot:false};$('prazo').placeholder='automático pela rota';$('cnpjMsg').innerHTML='';cnpjBuscado='';cnpjAuto={};$('mdRes').innerHTML='';['o','d'].forEach(k=>{if($(k+'CepOp'))$(k+'CepOp').innerHTML=''});
-  document.querySelectorAll('#tab-cliente input:not([type=checkbox]),#tab-cliente textarea,#tab-motorista input:not([type=checkbox]),#tab-motorista textarea').forEach(i=>i.value='');
+  document.querySelectorAll('#tab-cliente input:not([type=checkbox]):not([type=radio]),#tab-cliente textarea,#tab-motorista input:not([type=checkbox]),#tab-motorista textarea').forEach(i=>i.value='');
   $('pedagio').value=0;$('valorMerc').value=0;$('desconto').value=0;$('mAdiant').value=50;$('mFormaPag').selectedIndex=0;
   $('margem').value=db.empresa.margem;$('validade').value=db.empresa.validade;$('pagamento').value=db.empresa.pagamento;
-  $('status').value='Orçamento';$('oUf').value='';$('dUf').value='';$('veiculo').value='';$('modalidade').value='lotacao';$('tipoCarga').value='Carga Geral';$('retVazio').checked=false;aplicarModalidade();renderAdic();
+  $('status').value='Orçamento';$('oUf').value='';$('dUf').value='';$('veiculo').value='';$('modalidade').value='lotacao';$('tipoCarga').value='Carga Geral';$('retVazio').checked=false;sincTipoUI();aplicarModalidade();renderAdic();
   $('tituloOrc').textContent='Novo frete';$('tituloM').textContent='Frete do motorista';geoMsg('');renderItens();atualizar();
 }
 function addItem(tipo){
@@ -868,7 +880,7 @@ function autoLogistica(){
   renderCub();
   if(!tax)return;
   const grande=c.peca&&([...c.peca].slice(0,2).sort((x,y)=>x-y)[0]>2.6||c.peca[2]+ALT_PISO>4.4||Math.max(c.peca[0],c.peca[1])>LIM_FRAC.comp);
-  if(!atual.modManual){$('modalidade').value=(!grande&&tax<=LIM_FRAC.kg&&c.vol<=LIM_FRAC.m3)?'fracionada':'lotacao';aplicarModalidade()}
+  if(!atual.modManual){$('modalidade').value=(!grande&&!soLotacao(c.tipo)&&tax<=LIM_FRAC.kg&&c.vol<=LIM_FRAC.m3)?'fracionada':'lotacao';aplicarModalidade()}
   if(!atual.veicManual){const L=[...db.veiculos].sort(ordemV(c.tipo));
     const v=L.find(x=>!naoCabe(x,c).length),ok=carrocAceitas(c.tipo);
     // nenhum cabe por causa da peça: o de menos eixos que leva o peso e o volume (a peça vira aviso), nunca o maior da lista;
@@ -935,7 +947,7 @@ function lerForm(){
    origem:{cep:$('oCep').value,uf:$('oUf').value,cidade:$('oCidade').value.trim(),end:$('oEnd').value.trim()},
    destino:{cep:$('dCep').value,uf:$('dUf').value,cidade:$('dCidade').value.trim(),end:$('dEnd').value.trim()},
    km:num($('km').value),idaVolta:false,pedagio:num($('pedagio').value),
-   modalidade:$('modalidade').value,tipoCarga:$('tipoCarga').value,retVazio:$('retVazio').checked,volumes:num($('volumes').value)||num($('mdQ').value),volume:num($('volume').value),adic:atual.adic.map(x=>({...x})),rota:atual.rota,
+   modalidade:$('modalidade').value,tipoCarga:$('tipoCarga').value,tipoUI:atual.tipoUI||null,retVazio:$('retVazio').checked,volumes:num($('volumes').value)||num($('mdQ').value),volume:num($('volume').value),adic:atual.adic.map(x=>({...x})),rota:atual.rota,
    carga:$('carga').value.trim(),peso:num($('peso').value),valorMerc:num($('valorMerc').value),medidas:{c:num($('mdC').value),l:num($('mdL').value),a:num($('mdA').value),q:num($('mdQ').value),emp:$('mdEmp').checked},riscos:atual.riscos||null,veicManual:!!atual.veicManual,modManual:!!atual.modManual,
    veic,dias:0,freteTerc:atual.freteManual?num($('freteTerc').value):null,recebido:!!atual.recebido,pagoMot:!!atual.pagoMot,
    mot:{nome:$('mNome').value.trim(),doc:$('mDoc').value.trim(),tel:$('mTel').value.trim(),rntrc:$('mRntrc').value.trim(),placa:$('mPlaca').value.trim(),placa2:$('mPlaca2').value.trim(),ciot:$('mCiot').value.trim(),coleta:$('mColeta').value,obs:$('mObs').value.trim(),adiant:num($('mAdiant').value),formaPag:$('mFormaPag').value},prazo:$('prazo').value.trim()||($('prazo').placeholder.startsWith('cerca')?$('prazo').placeholder:''),itens:atual.itens.map(x=>({...x})),
@@ -955,6 +967,7 @@ function calcular(o){
     custoVeic=Math.max(pesoTax*num(faixa?.rs),num(F.minimo))+num(F.despacho);
     if(!pesoTax)avisos.push(['warn','Informe o peso ou o volume da carga.'])}
   let piso=0,antt=null,sug=0,merc=0;
+  if(frac&&soLotacao(o.tipoCarga))avisos.push(['warn',`${normTipo(o.tipoCarga)} não vai junto com outras cargas: troque a modalidade para "Caminhão só para esta carga" em "Mais opções".`]);
   if(!frac&&!o.peso&&!o.volume)avisos.push(['warn','Informe o peso da carga para conferir se o caminhão aguenta.']);
   if(!o.valorMerc)avisos.push(['warn','Sem o valor da nota fiscal, o seguro e o GRIS ficam em zero. Preencha para cobrir a carga.']);
   if(!frac&&v&&o.km){antt=pisoANTT(o.tipoCarga,num(v.eixos)||2,o.km,o.retVazio);piso=antt.piso}
@@ -1289,7 +1302,7 @@ function carregar(o,copia){
   const set=(id,v)=>$(id).value=v??'';
   set('cNome',o.cliente.nome);set('cDoc',o.cliente.doc);set('cTel',o.cliente.tel);set('cEmail',o.cliente.email);
   for(const[p,g]of[['o',o.origem],['d',o.destino]]){set(p+'Cep',g.cep);set(p+'Uf',g.uf);set(p+'Cidade',g.cidade);set(p+'End',g.end);carregarMunicipios(p)}
-  set('km',o.km);set('pedagio',o.pedagio);set('carga',o.carga);set('peso',o.peso||'');set('modalidade',o.modalidade||'lotacao');set('tipoCarga',normTipo(o.tipoCarga));$('retVazio').checked=!!o.retVazio;set('volumes',o.volumes||'');set('volume',o.volume||'');aplicarModalidade();renderAdic();set('valorMerc',o.valorMerc);
+  set('km',o.km);set('pedagio',o.pedagio);set('carga',o.carga);set('peso',o.peso||'');set('modalidade',o.modalidade||'lotacao');set('tipoCarga',normTipo(o.tipoCarga));atual.tipoUI=o.tipoUI||null;sincTipoUI();$('retVazio').checked=!!o.retVazio;set('volumes',o.volumes||'');set('volume',o.volume||'');aplicarModalidade();renderAdic();set('valorMerc',o.valorMerc);
   preencherSelects();set('veiculo',db.veiculos.some(v=>v.id===o.veic?.id)?o.veic.id:'');
   set('prazo',o.prazo);set('freteTerc',o.freteTerc??'');
   {const m=o.medidas||{};set('mdC',m.c||'');set('mdL',m.l||'');set('mdA',m.a||'');set('mdQ',m.q||'');$('mdEmp').checked=m.emp!==false;atual.riscos=o.riscos||null;const vm=cubMedidas();atual.volManual=!!o.volume&&(!vm||Math.abs(vm-o.volume)>0.01);renderCub()}
@@ -1304,7 +1317,41 @@ function aplicarModalidade(){const f=$('modalidade').value==='fracionada';
   document.querySelectorAll('.so-lot').forEach(x=>x.classList.toggle('hide',f));
   document.querySelectorAll('.so-frac').forEach(x=>x.classList.toggle('hide',!f))}
 $('modalidade').onchange=()=>{atual.modManual=true;aplicarModalidade();atualizar()};
-$('tipoCarga').onchange=()=>{const t=$('tipoCarga').value;if(t.startsWith('Perigosa'))marcarAdic('perigosa',1);if(/onteinerizada/.test(t))$('retVazio').checked=true;atualizar()};
+// TIPO DE CARGA em linguagem simples → tipo da tabela ANTT (Res. 5.867, Anexo II). Decide carroceria, piso, medidas e se pode ir fracionada.
+const TIPOS_UI=[
+  {k:'geral',ic:'📦',t:'Caixas, paletes e sacaria',d:'produto embalado',antt:'Carga Geral',per:'Perigosa (carga geral)',med:1,
+   dica:'Medidas de cada volume (caixa, palete, peça). A cubagem sai sozinha.'},
+  {k:'lote',ic:'🪵',t:'Madeira, ferro, bobinas, veículos',d:'lotes soltos, sem embalagem',antt:'Neogranel',per:'Perigosa (carga geral)',med:1,
+   dica:'Medidas de cada peça ou lote. Costuma ir em carroceria aberta ou sider.'},
+  {k:'frio',ic:'❄️',t:'Refrigerada ou congelada',d:'alimento, remédio, carne',antt:'Frigorificada ou Aquecida',per:'Perigosa (frigorificada ou aquecida)',med:1,
+   dica:'Medidas de cada volume. Vai em baú frigorífico, com a temperatura controlada.'},
+  {k:'granel',ic:'🌾',t:'Grãos, farelo, areia, minério',d:'a granel, sem embalagem',antt:'Granel sólido',per:'Perigosa (granel sólido)',med:0,
+   dica:'Carga a granel: informe só o peso. Vai em graneleiro ou basculante, sempre em caminhão só para ela.'},
+  {k:'liquido',ic:'🛢️',t:'Líquido em tanque',d:'leite, óleo, combustível',antt:'Granel líquido',per:'Perigosa (granel líquido)',med:0,
+   dica:'Líquido a granel: informe o peso (1.000 litros de água ≈ 1.000 kg; de diesel ≈ 840 kg). Vai em caminhão-tanque.'},
+  {k:'gas',ic:'🧪',t:'Gás em tanque pressurizado',d:'GLP, gases industriais',antt:'Carga Granel Pressurizada',per:null,med:0,
+   dica:'Gás a granel: informe o peso. Vai em tanque pressurizado, com motorista MOPP e veículo sinalizado.'},
+  {k:'cont',ic:'🚢',t:'Contêiner',d:'20 ou 40 pés',antt:'Conteinerizada',per:'Perigosa (conteinerizada)',med:0,
+   dica:'Contêiner: informe o peso bruto (carga + contêiner). O retorno vazio do contêiner entra no piso ANTT.'}];
+const ehPerigosa=t=>/^Perigosa|Pressurizada/.test(normTipo(t));            // gás pressurizado também exige MOPP
+const soLotacao=t=>/granel|conteinerizada/i.test(normTipo(t));             // granel, líquido, gás e contêiner não vão fracionados
+function tipoUIde(t){t=normTipo(t);const per=t.startsWith('Perigosa');
+  const x=atual&&atual.tipoUI&&TIPOS_UI.find(y=>y.k===atual.tipoUI&&(per?y.per===t:y.antt===t));
+  return{T:x||TIPOS_UI.find(y=>(per?y.per:y.antt)===t)||TIPOS_UI[0],per}}
+$('tiposCarga').innerHTML=TIPOS_UI.map(x=>`<label><input type="radio" name="tpC" value="${x.k}"><span class="ic" aria-hidden="true">${x.ic}</span><span>${x.t}<small>${x.d}</small></span></label>`).join('');
+function sincTipoUI(){const{T,per}=tipoUIde($('tipoCarga').value);
+  const r=document.querySelector(`#tiposCarga input[value="${T.k}"]`);if(r&&!r.checked)r.checked=true;
+  $('tpPerigosa').checked=per;$('tpPerigosaL').classList.toggle('hide',!T.per);
+  $('blocoMedidas').classList.toggle('hide',!T.med);document.querySelectorAll('.so-medidas').forEach(e=>e.classList.toggle('hide',!T.med));
+  $('cargaDica').textContent=T.dica}
+function escolherTipo(){const k=(document.querySelector('#tiposCarga input:checked')||{}).value||'geral',T=TIPOS_UI.find(x=>x.k===k);
+  const antes=$('tipoCarga').value,novo=$('tpPerigosa').checked&&T.per?T.per:T.antt;atual.tipoUI=k;
+  if(!T.med&&['mdC','mdL','mdA','mdQ'].some(x=>$(x).value)){['mdC','mdL','mdA','mdQ'].forEach(x=>$(x).value='');if(!atual.volManual)$('volume').value=''} // granel/contêiner não usa medidas de volume
+  if(/onteinerizada/.test(novo)!==/onteinerizada/.test(antes))$('retVazio').checked=/onteinerizada/.test(novo); // contêiner: retorno vazio obrigatório
+  $('tipoCarga').value=novo;sincTipoUI();
+  $('tipoCarga').dispatchEvent(new Event('input',{bubbles:true}));$('tipoCarga').dispatchEvent(new Event('change'))}
+$('tiposCarga').addEventListener('change',escolherTipo);$('tpPerigosa').addEventListener('change',escolherTipo);
+$('tipoCarga').onchange=()=>{const t=$('tipoCarga').value;if(ehPerigosa(t))marcarAdic('perigosa',1);sincTipoUI();atualizar()};
 $('retVazio').onchange=atualizar;
 function marcarAdic(chave,qtd){const c=db.adicionais.find(a=>a.chave===chave);if(!c)return;
   const ex=atual.adic.find(a=>a.id===c.id);if(ex){if(qtd)ex.qtd=qtd}else atual.adic.push({id:c.id,nome:c.nome,tipo:c.tipo,valor:+c.valor,qtd:qtd||1});renderAdic()}
@@ -1331,7 +1378,7 @@ function autoRiscos(){
     if(n==='Destino'&&NORTE_RIOS.includes(g.uf)&&!cap){add.tda=1;Rs.push([2,'destino no interior da Região Norte: acesso difícil e chuvas'])}
   }
   if(grandes.length){add.trt=grandes.length;Rs.push([1,`${grandes.join(' e ')} em cidade grande: restrição de horário para caminhão`])}
-  if(normTipo(o.tipoCarga).startsWith('Perigosa')){add.perigosa=1;Rs.push([2,'carga perigosa: motorista com MOPP e veículo sinalizado'])}
+  if(ehPerigosa(o.tipoCarga)){add.perigosa=1;Rs.push([2,'carga perigosa: motorista com MOPP e veículo sinalizado'])}
   atual.adicAuto=Object.keys(add).filter(k=>db.adicionais.some(a=>a.chave===k));
   for(const[k,q]of Object.entries(add))marcarAdic(k,q);
   atual.riscos=(o.origem.cidade&&o.destino.cidade)?Rs:null;renderAdic();
@@ -1383,7 +1430,7 @@ function dicasGeo(o){
     const vm=r.km/r.horas;if(!r.caminhao&&r.km>50&&vm<55)d.push(`Velocidade média baixa na rota (${Math.round(vm)} km/h para carro): pode ter serra, estrada ruim ou muito trecho urbano.`);
     const hCaminhao=r.horas*(r.caminhao?1:1.3),dias=Math.ceil(hCaminhao/8);
     if(o.modalidade!=='fracionada'&&dias>1){d.push(`Viagem de cerca de ${Math.round(hCaminhao)} h de direção para caminhão: com o descanso obrigatório do motorista (Lei 13.103/2015), conte uns ${dias} dias. Use isso no prazo de entrega.`);}$('prazo').placeholder=o.modalidade==='fracionada'?'automático pela rota':`cerca de ${dias} dia${dias>1?'s':''}`}
-  if(normTipo(o.tipoCarga).startsWith('Perigosa'))d.push('Carga perigosa: exige motorista com curso MOPP, veículo sinalizado e ficha de emergência.');
+  if(ehPerigosa(o.tipoCarga))d.push('Carga perigosa: exige motorista com curso MOPP, veículo sinalizado e ficha de emergência.');
   return d;
 }
 
