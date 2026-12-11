@@ -1938,13 +1938,18 @@ function nuvemIniciar(){ses=lerSes();
   nuvemSincronizar()}
 
 /* ================= INÍCIO ================= */
+// FIM DO MODO TESTE (11/12/2026): na 1ª abertura com login, o que foi feito no teste fica guardado
+// à parte neste navegador (chave orc_transp_teste_copia) e NÃO sobe para o banco de verdade.
+(function separarTeste(){const M='orc_teste_separado';if(localStorage.getItem(M))return;
+  const d=localStorage.getItem(KEY);if(d)localStorage.setItem('orc_transp_teste_copia',d);
+  localStorage.removeItem(KEY_PEND);db.orcamentos=[];localStorage.setItem(KEY,JSON.stringify(db));
+  localStorage.setItem(M,'1');avisoBackup()})();
 $('status').innerHTML=STATUS.map(x=>`<option>${x}</option>`).join('');
 $('filtroStatus').innerHTML='<option value="">Todos os status</option>'+STATUS.map(x=>`<option>${x}</option>`).join('');
 $('tipoCarga').innerHTML=Object.keys(ANTT.tabela).map(t=>`<option>${esc(t)}</option>`).join('');
 renderEmp();preencherSelects();novoOrc();
 pedagiosDoBanco();
-// MODO TESTE (site publicado): sem login e sem banco; os dados ficam só neste navegador.
-estadoNuvem('🧪 Modo teste · dados só neste navegador','');
+nuvemIniciar();
 </script>
 </body>
 </html>
