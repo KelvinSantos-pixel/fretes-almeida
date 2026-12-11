@@ -51,6 +51,9 @@ th{color:var(--mut);font-weight:700;font-size:12px;text-transform:uppercase;lett
 td.n,th.n{text-align:right}
 td input,td select{padding:7px 10px;font-size:14px;border-radius:10px}
 .res div{display:flex;justify-content:space-between;gap:8px;padding:6px 0;font-size:14px}
+.res p.mc{display:grid;grid-template-columns:1fr auto;gap:2px 10px;margin:0;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.res p.mc b{text-align:right;white-space:nowrap}.res p.mc small{grid-column:1/-1;color:var(--mut);font-size:12.5px;line-height:1.4}
+.res h4{margin:4px 0 2px;font:700 12px var(--text);color:var(--mut);text-transform:uppercase;letter-spacing:.4px}
 .res .sep{border-top:1px solid var(--line);margin-top:6px;padding-top:10px}
 .res .preco,.res details{display:block!important}.res .preco{padding:18px 20px}.res details>div{display:flex}
 .res .tot{font-size:18px;font-weight:800;color:var(--pri-deep)}
@@ -267,7 +270,7 @@ header .conta{display:flex;align-items:center;gap:8px}
     <h2><span class="num">3</span>Riscos do trajeto <span class="pill">automático</span></h2>
     <div id="geoAlertas"><p class="muted">Os avisos aparecem quando a rota for calculada.</p></div>
     <details class="mais" id="adicDet"><summary>Adicionais (terra, balsa, espera, área de risco...)</summary>
-     <p class="muted">A rota marca sozinha balsa, terra, serra, cidade grande, área de roubo de carga, difícil acesso e carga perigosa. Espera e dificuldade de entrega você marca se acontecer.</p>
+     <p class="muted">Quem cobra os adicionais é o motorista (não temos frota): eles entram no pagamento dele e no preço do cliente. A rota marca sozinha balsa, terra, serra, cidade grande, área de roubo de carga, difícil acesso e carga perigosa. Espera e dificuldade de entrega você marca se acontecer.</p>
      <div id="adicionais" class="grid" style="margin-top:10px;grid-template-columns:repeat(auto-fill,minmax(240px,1fr))"></div>
     </details>
    </div>
@@ -1010,7 +1013,7 @@ function atualizar(){
   const det=
     (c.frac?L(`Frete-peso (${c.pesoTax.toLocaleString('pt-BR')} kg taxados)`,brl(c.custoVeic))
       :L(`Frete do motorista${o.veic?' ('+esc(o.veic.nome)+')':''}`,brl(c.custoVeic)))+
-    (c.adic?L('Adicionais de rota',brl(c.adic)):'')+
+    (c.adic?L('Adicionais (cobrados pelo motorista)',brl(c.adic)):'')+
     L('Vale-pedágio',brl(o.pedagio))+L('Serviços',brl(c.serv))+L('Materiais',brl(c.mat))+
     L('Seguro ad valorem + GRIS',brl(c.seguro+c.gris))+
     L('<strong>Custo total</strong>','<strong>'+brl(c.base)+'</strong>','sep')+
@@ -1090,7 +1093,24 @@ function montarProposta(o){
 function imprimir(o){$('print').innerHTML=montarProposta(o);const t=document.title;document.title=o.numero+' - '+o.cliente.nome;setTimeout(()=>{window.print();document.title=t},150)}
 
 /* ================= FRETE DO MOTORISTA ================= */
-function totalMotorista(o,c){return c.frac?r2(c.custoVeic):r2(c.custoVeic+c.adic+o.pedagio)}
+function totalMotorista(o,c){return r2(c.custoVeic+c.adic+o.pedagio)} // sem frota própria: adicionais e pedágio são cobrados por quem transporta
+// MEMÓRIA DE CÁLCULO do frete do motorista: cada parte com a conta que a gerou → [{i:item, c:conta, v:valor}]
+const nB=(x,d=2)=>(+x).toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:Math.max(d,4)});
+function adicConta(a,c){return a.tipo==='pct'?`${nB(a.valor,0)}% × frete ${c.frac?'pela tabela':'combinado'} ${brl(c.custoVeic)}`
+  :a.tipo==='km'?`${brl(a.valor)} por km × ${nB(a.qtd,0)} km`:`${brl(a.valor)} × ${nB(a.qtd,0)} ${a.qtd==1?'vez':'vezes'}`}
+function memoriaMotorista(o,c){const M=[],v=o.veic;
+  if(c.frac){const F=o.empresaCfg.frac||fracPadrao(),fat=num(F.fator),cub=o.volume*fat,fx=c.faixa;
+    M.push({i:'Peso taxado',c:`maior entre o peso real (${nB(o.peso,0)} kg) e o cubado (${nB(o.volume)} m³ × ${nB(fat,0)} kg/m³ = ${nB(cub,0)} kg)`,v:null,t:`${nB(c.pesoTax,0)} kg`});
+    const fp=c.pesoTax*num(fx?.rs),min=num(F.minimo),desp=num(F.despacho);
+    M.push({i:'Frete-peso (tabela do parceiro)',c:`${nB(c.pesoTax,0)} kg × ${brl(num(fx?.rs))}/kg (faixa até ${nB(fx?.ate||0,0)} km)${fp<min?` = ${brl(fp)}, abaixo do mínimo: vale o mínimo de ${brl(min)}`:''}${desp?` + despacho ${brl(desp)}`:''}`,v:c.custoVeic})}
+  else{
+    if(c.antt){const a=c.antt;M.push({i:'Piso mínimo ANTT',c:`${nB(o.km,0)} km × R$ ${nB(a.ccd,4)} por km (CCD: ${normTipo(o.tipoCarga)}, ${a.e} eixos) + ${brl(a.cc)} de carga e descarga (CC)${o.retVazio?` + retorno vazio 0,92 × CCD × ${nB(o.km,0)} km`:''} — Portaria SUROC nº 22/2026`,v:c.piso})}
+    if(c.merc)M.push({i:'Referência de mercado',c:`${nB(o.km,0)} km × ${brl(num(v?.mercadoKm))} por km (cadastro do veículo)`,v:c.merc});
+    M.push({i:'Frete combinado com o motorista',c:o.freteTerc!=null?'valor combinado na tela 2'+(c.antt&&c.custoVeic<c.piso-0.005?' (ABAIXO do piso ANTT)':''):
+      c.antt?`sugestão: ${c.merc?'o maior entre o piso e a referência de mercado':'o piso ANTT'}, arredondado para cima de R$ 10 em R$ 10`:'escolha o veículo e a distância na tela 1',v:c.custoVeic})}
+  c.adicL.filter(a=>a.v>0).forEach(a=>M.push({i:'Adicional: '+a.nome,c:adicConta(a,c)+' (cobrado pelo motorista)',v:a.v}));
+  if(o.pedagio)M.push({i:'Vale-pedágio',c:'valor informado; pago antecipado e à parte do frete (Lei 10.209/2001)',v:o.pedagio});
+  return M}
 function renderMotorista(o,c){
   const rota=o.origem.cidade&&o.destino.cidade?`${esc(o.origem.cidade)}/${o.origem.uf} → ${esc(o.destino.cidade)}/${o.destino.uf}`:'origem e destino não preenchidos';
   $('resumoViagem').innerHTML=`<strong>${rota}</strong> · ${o.km?o.km.toLocaleString('pt-BR')+' km':'km não informado'} · ${o.veic?esc(o.veic.nome)+' ('+o.veic.eixos+' eixos)':'veículo não escolhido'} · ${esc(normTipo(o.tipoCarga))}${o.peso?' · '+o.peso.toLocaleString('pt-BR')+' kg':''}
@@ -1099,9 +1119,10 @@ function renderMotorista(o,c){
     :'Preencha a distância e o tipo de veículo na tela 1 para ver o piso ANTT.';
   if(!atual.freteManual&&document.activeElement!==$('freteTerc'))$('freteTerc').value=c.frac?'':(c.custoVeic?r2(c.custoVeic):'');
   const tot=totalMotorista(o,c),ad=o.mot.adiant/100,adiant=r2((tot-o.pedagio)*ad+o.pedagio),L=(a,b,cl='')=>`<div class="${cl}"><span>${a}</span><span>${b}</span></div>`;
-  $('resM').innerHTML=(c.frac?L('Custo pela tabela do parceiro',brl(c.custoVeic)):
-      (c.antt?L('Piso ANTT',brl(c.piso)):'')+L('Frete combinado',brl(c.custoVeic))+(c.adic?L('Adicionais da rota',brl(c.adic)):'')+L('Vale-pedágio (à parte)',brl(o.pedagio)))+
-    L('<strong>Total ao motorista</strong>','<strong>'+brl(tot)+'</strong>','sep')+
+  const mem=memoriaMotorista(o,c),soma=mem.filter(m=>m.v!=null&&!/^(Piso|Refer)/.test(m.i));
+  $('resM').innerHTML='<h4>Memória de cálculo</h4>'+mem.map(m=>`<p class="mc"><span>${esc(m.i)}${m.v!=null&&/^(Piso|Refer)/.test(m.i)?' <span class="muted">(referência)</span>':''}</span><b>${m.t?esc(m.t):brl(m.v)}</b><small>${esc(m.c)}</small></p>`).join('')+
+    `<p class="mc"><span>Soma</span><b></b><small>${soma.map(m=>brl(m.v)).join(' + ')||'—'}</small></p>`+
+    L(`<strong>Total ao ${c.frac?'parceiro':'motorista'}</strong>`,'<strong>'+brl(tot)+'</strong>','sep')+
     (c.frac?'':L(`Adiantamento (${o.mot.adiant}% + vale-pedágio)`,brl(adiant))+L('Saldo na entrega',brl(tot-adiant)))+
     L('Frete do cliente',brl(c.total),'sep')+L('Margem da empresa',`${brl(c.lucro)} (${c.margemReal.toFixed(1).replace('.',',')}%)`);
   const av=c.avisos.filter(a=>/piso/i.test(a[1]));
@@ -1111,7 +1132,7 @@ function renderMotorista(o,c){
 function montarOrdem(o){
   const c=calcular(o),e=db.empresa,m=o.mot||{},tot=totalMotorista(o,c),ad=(m.adiant||0)/100,adiant=r2((tot-o.pedagio)*ad+o.pedagio);
   const fmt=d=>d?new Date(d+'T12:00').toLocaleDateString('pt-BR'):'a combinar';
-  const linhas=[[`Frete combinado${c.frac?' (tabela do parceiro)':''}`,c.custoVeic],...c.adicL.filter(a=>a.v>0).map(a=>['Adicional: '+esc(a.nome)+(a.tipo!=='pct'?` (${a.qtd} ${a.tipo==='km'?'km':'×'})`:''),a.v]),['Vale-pedágio (antecipado, Lei 10.209/2001)',o.pedagio]].filter(l=>l[1]>0);
+  const linhas=[[`Frete combinado${c.frac?' (tabela do parceiro)':''}`,c.custoVeic],...c.adicL.filter(a=>a.v>0).map(a=>['Adicional: '+esc(a.nome)+`<br><span style="color:#555;font-size:11px">${esc(adicConta(a,c))}</span>`,a.v]),['Vale-pedágio (antecipado, Lei 10.209/2001)',o.pedagio]].filter(l=>l[1]>0);
   return `<div class="pp">
   <div class="pp-head"><div>${e.logo?`<img src="${e.logo}" alt="Logo ${esc(e.nome)}"><br>`:''}<strong style="font-size:14px">${esc(e.nome)}</strong><br>${e.cnpj?'CNPJ '+esc(e.cnpj)+'<br>':''}${esc([e.telefone,e.email].filter(Boolean).join(' · '))}</div>
    <div style="text-align:right"><h1>ORDEM DE CARREGAMENTO</h1><strong>${esc(o.numero)}</strong><br>Contratação de frete com terceiro<br>Coleta: ${fmt(m.coleta)}</div></div>
