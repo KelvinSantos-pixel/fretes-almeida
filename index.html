@@ -777,10 +777,11 @@ $('btnDist').onclick=async()=>{
 
 const COD_UF={11:'RO',12:'AC',13:'AM',14:'RR',15:'PA',16:'AP',17:'TO',21:'MA',22:'PI',23:'CE',24:'RN',25:'PB',26:'PE',27:'AL',28:'SE',29:'BA',31:'MG',32:'ES',33:'RJ',35:'SP',41:'PR',42:'SC',43:'RS',50:'MS',51:'MT',52:'GO',53:'DF'};
 let _malha=null;
-async function malhaUF(){ // malha oficial de estados do IBGE
+async function malhaUF(){ // malha oficial de estados do IBGE: cópia no próprio site (dados/), API do IBGE só se faltar
   if(_malha)return _malha;
-  const r=await fetch('https://servicodados.ibge.gov.br/api/v3/malhas/paises/BR?formato=application/vnd.geo%2Bjson&qualidade=minima&intrarregiao=UF');
-  const g=await r.json();
+  const ler=u=>fetch(u).then(r=>r.ok?r.json():null).catch(()=>null);
+  const g=(await ler('dados/malha-uf-ibge.json'))||(await ler('https://servicodados.ibge.gov.br/api/v3/malhas/paises/BR?formato=application/vnd.geo%2Bjson&qualidade=minima&intrarregiao=UF'));
+  if(!g?.features)throw new Error('malha de estados indisponível');
   _malha=g.features.map(f=>({uf:COD_UF[f.properties.codarea],polys:f.geometry.type==='Polygon'?[f.geometry.coordinates]:f.geometry.coordinates}));
   return _malha;
 }
@@ -1677,20 +1678,41 @@ $('novaFaixa').onclick=()=>{const u=db.frac.faixas[db.frac.faixas.length-1];db.f
 $('novoMat').onclick=()=>{db.materiais.push({id:uid(),nome:'Novo material',un:'un',preco:0});salvarDB();renderCad()};
 
 /* ================= EMPRESA ================= */
+/* Padrão de atualização dos dados de fora: data da última conferência, de quantos em quantos dias conferir e onde.
+   Ao conferir uma fonte (mesmo sem mudança), troque a data "conf" dela. Passo a passo em fontes/VERIFICAR-ATUALIZACOES.md. */
+const ATUALIZ=()=>[
+  {nome:'Piso mínimo ANTT',conf:'2026-12-11',dias:30,onde:ANTT.pagina,obs:'A ANTT publica portaria nova quando o diesel varia mais de 5% e na revisão de janeiro (até 20/01).'},
+  {nome:'Tarifas de pedágio',conf:PEDAGIOS.atualizado||'2026-12-11',dias:30,onde:'https://www.gov.br/antt/pt-br/assuntos/rodovias/concessionarias/lista-de-concessoes',obs:'Cada concessionária reajusta numa data. Conferir ANTT (federais), ARTESP (SP) e as agências estaduais; gravar no banco e em dados/pedagios.json.'},
+  {nome:'Acidentes PRF',conf:'2026-12-11',dias:180,onde:'https://www.gov.br/prf/pt-br/acesso-a-informacao/dados-abertos/dados-abertos-da-prf',obs:'O ano de 2026 completo deve sair no começo de 2027: trocar o arquivo dados/acidentes-prf.json.'},
+  {nome:'Pontos de parada ANTT',conf:'2026-12-11',dias:90,onde:'https://www.gov.br/antt/pt-br/assuntos/rodovias/pontos-de-parada-e-descanso',obs:'Planilha "Estabelecimentos Adequados" (revisão de 07/10/2026 no sistema).'},
+  {nome:'Estradas sem asfalto e balsas (DNIT)',conf:'2026-12-11',dias:180,onde:SNV.url,pendente:'O DNIT já publicou versões mais novas que a 202404A usada aqui.'},
+  {nome:'Mapa dos estados (IBGE)',conf:'2026-12-11',dias:365,onde:'https://www.ibge.gov.br/geociencias/organizacao-do-territorio/malhas-territoriais/15774-malhas.html',obs:'Cópia em dados/malha-uf-ibge.json. O IBGE atualiza a malha uma vez por ano.'},
+  {nome:'Municípios (IBGE)',conf:'2026-12-11',dias:365,onde:'https://www.ibge.gov.br/geociencias/organizacao-do-territorio/estrutura-territorial/15761-areas-dos-municipios.html',obs:'Lista embutida (MUNICIPIOS). Muda só quando cria município novo.'},
+  {nome:'ICMS interestadual',conf:'2026-12-11',dias:365,onde:'https://www2.camara.leg.br/legin/fed/ressen/1989/resolucao-22-19-maio-1989-481183-publicacaooriginal-1-pl.html',obs:'Resolução do Senado 22/1989. Confirmar com o contador, junto com o regime de impostos da empresa. A reforma tributária troca o ICMS pelo IBS a partir de 2029.'}
+].map(f=>{const prox=new Date(new Date(f.conf+'T12:00').getTime()+f.dias*864e5);return{...f,prox,vencida:!!f.pendente||Date.now()>prox}});
+const fontesVencidas=()=>ATUALIZ().filter(f=>f.vencida);
 function renderFontes(){
   const a=(u,t)=>`<a href="${u}" target="_blank" rel="noopener">${t}</a>`;
+  const dt=d=>(typeof d==='string'?new Date(d+'T12:00'):d).toLocaleDateString('pt-BR');
+  const L=ATUALIZ(),venc=L.filter(f=>f.vencida);
+  const padrao=`<h3 style="margin-top:16px">Quando conferir cada fonte</h3>
+   ${venc.length?`<div class="msg warn"><strong>${venc.length} fonte${venc.length>1?'s':''} para conferir:</strong> ${venc.map(f=>esc(f.nome)).join(', ')}.</div>`:'<div class="msg info">Todas as fontes estão em dia.</div>'}
+   <div style="overflow-x:auto"><table><thead><tr><th>Fonte</th><th>Conferida em</th><th>Conferir a cada</th><th>Próxima</th><th>Situação</th></tr></thead><tbody>
+   ${L.map(f=>`<tr><td>${a(f.onde,esc(f.nome))}<br><small class="muted">${esc(f.pendente||f.obs||'')}</small></td><td>${dt(f.conf)}</td><td>${f.dias} dias</td><td>${f.pendente?'agora':dt(f.prox)}</td><td>${f.vencida?'<strong style="color:#b45309">Conferir agora</strong>':'Em dia'}</td></tr>`).join('')}
+   </tbody></table></div>
+   <p class="muted">Ao conferir uma fonte, mesmo que não tenha mudado nada, atualize a data dela no sistema. Passo a passo em fontes/VERIFICAR-ATUALIZACOES.md.</p>`;
   $('fontes').innerHTML=`<table><tbody>
    <tr><th>Piso mínimo de frete</th><td>ANTT — ${esc(ANTT.norma)}. Em vigor desde ${ANTT.vigencia}; diesel de referência ${esc(ANTT.diesel)}. ${a(ANTT.url,'Ver a portaria')}.<br>
      <span class="muted">A ANTT reajusta a tabela sempre que o diesel varia mais de 5%. Antes de cotar, confira se saiu portaria nova em ${a(ANTT.pagina,'Pisos mínimos de frete')}; se sair, a tabela deste arquivo precisa ser atualizada.</span></td></tr>
    <tr><th>Estrada sem asfalto e balsas em BR</th><td>DNIT — Sistema Nacional de Viação (SNV), versão ${esc(SNV.versao)}, dos ${a(SNV.url,'dados abertos do DNIT')}. O DNIT já tem versões mais novas (jul/2024 em outro formato e a de out/2026 no site, sem planilha publicada); vale atualizar. Cobre só rodovias federais.</td></tr>
-   <tr><th>Estados no caminho</th><td>IBGE — malha territorial dos estados (consulta na hora).</td></tr>
+   <tr><th>Estados no caminho</th><td>IBGE — malha territorial dos estados, cópia oficial guardada no próprio sistema (baixada em 11/12/2026; não depende da API do IBGE).</td></tr>
    <tr><th>Municípios</th><td>IBGE — 5.571 municípios embutidos no sistema (não depende da API do IBGE).</td></tr>
    <tr><th>Rotas recomendadas</th><td>Até 3 rotas (OpenRouteService com a sua chave, Valhalla e OSRM), comparadas por custo ao motorista, tempo e segurança. Acidentes: PRF, dados abertos de 2024 e 2025 (acidentes com vítima por km de rodovia federal). Pontos de parada e descanso: ANTT, estabelecimentos certificados (revisão de 07/10/2026). Roubo de carga não entra: não há dado oficial aberto por trecho.</td></tr>
    <tr><th>Praças de pedágio</th><td>${esc(PEDAGIOS.fonte)} Tarifas de ${esc(PEDAGIOS.vigencia)}. ${PEDAGIOS.p.length} praças com tarifa conferida${PEDAGIOS.doBanco?' (lidas do banco do sistema)':' (cópia embutida no sistema)'}.<br><span class="muted">As concessionárias reajustam as tarifas uma vez por ano. Se a tabela tiver mais de 12 meses, a tela 2 avisa.</span></td></tr>
    <tr><th>CEP</th><td>ViaCEP — base de CEPs dos Correios (serviço gratuito, não governamental).</td></tr>
    <tr><th>Distância e rota</th><td>OpenRouteService (perfil caminhão, com chave) → Valhalla (reserva) → OSRM; localização pelo Nominatim. Todos usam o OpenStreetMap, mapa colaborativo, não oficial; terra, balsa, pedágio e serra vêm das marcações desse mapa. A ANTT manda usar a distância entre os endereços dos documentos fiscais; confira o km.</td></tr>
    <tr><th>ICMS interestadual</th><td>Resolução do Senado Federal nº 22/1989 (7% e 12%). Confirme com o contador.</td></tr>
-  </tbody></table>`;
+  </tbody></table>`+padrao;
 }
 function renderEmp(){
   renderFontes();
