@@ -1004,6 +1004,8 @@ function renderItens(){
 $('itens').oninput=e=>{const i=e.target.dataset.i;if(i==null)return;atual.itens[i][e.target.dataset.f]=num(e.target.value);$('sub'+i).textContent=brl(atual.itens[i].preco*atual.itens[i].qtd);atualizar()};
 $('itens').onclick=e=>{const i=e.target.dataset.rm;if(i==null)return;atual.itens.splice(i,1);renderItens();atualizar()};
 ['tab-cliente'].forEach(t=>$(t).addEventListener('input',e=>{
+  // número negativo não existe em frete (peso, medida, km, %): tira o sinal na hora
+  if((e.target.type==='number'||e.target.inputMode==='decimal')&&/^\s*-/.test(e.target.value))e.target.value=e.target.value.replace(/^\s*-+/,'');
   // caixas de % na coluna Empresa: margem vai para o campo #margem; imposto vazio volta ao automático
   if(e.target.id==='margemE')$('margem').value=e.target.value.replace(',','.').trim();
   if(e.target.id==='impE'){const v=e.target.value.replace(',','.').trim();atual.impManual=v===''?null:num(v)}
@@ -1045,7 +1047,11 @@ function dimV(v){const aberta=['aberta','prancha'].includes(v.carroceria),p=x=>S
   let comp=num(v.comp);
   if(!comp){const irm=db.veiculos.filter(x=>x.id!==v.id&&num(x.comp)&&p(x)===p(v)&&num(x.eixos)===num(v.eixos)&&(num(x.caixas)||1)===(num(v.caixas)||1));
     comp=irm.length?Math.max(...irm.map(x=>num(x.comp))):0}
-  return{comp,larg:num(v.larg)||(aberta?2.6:0),alt:num(v.alt)||(aberta&&pisoV(v)?4.4-pisoV(v):0)}}
+  let larg=num(v.larg),alt=num(v.alt);
+  if((!larg||!alt)&&['bau','sider','frigo'].includes(v.carroceria)){ // fechado sem medida: copia do irmão fechado (truck e bitruck frigorífico têm a mesma medida do baú)
+    const f=db.veiculos.find(x=>x.id!==v.id&&['bau','sider','frigo'].includes(x.carroceria)&&num(x.larg)&&num(x.alt)&&p(x)===p(v)&&num(x.eixos)===num(v.eixos)&&(num(x.caixas)||1)===(num(v.caixas)||1));
+    if(f){larg=larg||num(f.larg);alt=alt||num(f.alt)}}
+  return{comp,larg:larg||(aberta?2.6:0),alt:alt||(aberta&&pisoV(v)?4.4-pisoV(v):0)}}
 const m3V=v=>{const d=dimV(v);return d.comp&&d.larg&&d.alt?(num(v.caixas)||1)*d.comp*d.larg*d.alt:num(v.m3)};
 const cubMedidas=()=>{const m=['mdC','mdL','mdA','mdQ'].map(x=>num($(x).value));return m[0]&&m[1]&&m[2]?Math.round(m[0]*m[1]*m[2]*(m[3]||1)*100)/100:0}; // medidas em metros
 const m2=x=>num(x).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -1223,7 +1229,7 @@ function atualizar(){
   $('geoAlertas').innerHTML=blocoRisco()+(((d=>d.length?`<div class="notas" style="margin-top:4px">${d.map(t=>`<div>${esc(t)}</div>`).join('')}</div>`:'')(dicasGeo(o)))+blocoSNV(o))||'<p class="muted">Os avisos aparecem quando a rota for calculada.</p>';
   renderAuto(o,c);renderRotas(o);
   $('avisos').innerHTML=c.avisos.map(([t,m])=>`<div class="msg ${t}">${esc(m)}</div>`).join('');
-  if(c.erro||(!o.km&&!o.peso)){$('barraPreco').classList.add('hide');$('avisosM').innerHTML='';$('precoTopo').innerHTML='';$('totM').innerHTML='';$('totE').innerHTML='';$('resM').innerHTML='<p class="muted">Preencha rota e carga. A memória de cálculo aparece aqui na hora.</p>';$('resE').innerHTML='';return}
+  if(c.erro||!o.km){$('barraPreco').classList.add('hide');$('avisosM').innerHTML='';$('precoTopo').innerHTML='';$('totM').innerHTML='';$('totE').innerHTML='';$('resM').innerHTML='<p class="muted">Preencha rota e carga. A memória de cálculo aparece aqui na hora.</p>';$('resE').innerHTML='';return}
   $('bpValor').textContent=brl(c.total);$('barraPreco').classList.toggle('hide',!c.total||$('tab-cliente').classList.contains('hide'));
   renderMotorista(o,c);
 }
