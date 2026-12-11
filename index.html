@@ -1111,6 +1111,18 @@ function memoriaMotorista(o,c){const M=[],v=o.veic;
   c.adicL.filter(a=>a.v>0).forEach(a=>M.push({i:'Adicional: '+a.nome,c:adicConta(a,c)+' (cobrado pelo motorista)',v:a.v}));
   if(o.pedagio)M.push({i:'Vale-pedágio',c:'valor informado; pago antecipado e à parte do frete (Lei 10.209/2001)',v:o.pedagio});
   return M}
+// O QUE FICA COM A EMPRESA: seguro da carga, GRIS, serviços/materiais, impostos e como sai o preço do cliente
+function memoriaEmpresa(o,c){const E=[],cfg=o.empresaCfg,vm=o.valorMerc;
+  E.push({i:'Seguro da carga (ad valorem)',c:vm?`${brl(vm)} de nota fiscal × ${pct(cfg.seguro)}`:'sem valor da nota fiscal: preencha na tela 1',v:c.seguro});
+  E.push({i:'GRIS (gerenciamento de risco)',c:vm?`${brl(vm)} de nota fiscal × ${pct(cfg.gris)}`:'sem valor da nota fiscal: preencha na tela 1',v:c.gris});
+  if(c.serv||c.mat)E.push({i:'Serviços e materiais',c:o.itens.map(x=>`${x.nome}: ${nB(x.qtd,0)} × ${brl(x.preco)}`).join(' + '),v:c.serv+c.mat});
+  const mot=r2(c.custoVeic+c.adic+o.pedagio);
+  E.push({i:'Custo total do frete',c:`motorista ${brl(mot)} + seguro ${brl(c.seguro)} + GRIS ${brl(c.gris)}${c.serv||c.mat?` + serviços e materiais ${brl(c.serv+c.mat)}`:''}`,v:c.base});
+  const tx=cfg.regime==='simples'?`Simples ${pct(cfg.aliqSimples)}`:`ICMS ${c.icms?pct(c.icms.aliq)+' ('+c.icms.regra+')':'?'} + outros ${pct(cfg.outros)}`;
+  E.push({i:'Preço do cliente',c:`custo ${brl(c.base)} ÷ (1 − margem ${pct(o.margem)} − impostos ${pct(r2(c.taxa))}) = ${brl(c.cheio)}${o.desconto?` − desconto ${pct(o.desconto)}`:''}`,v:c.total});
+  E.push({i:'Impostos',c:`${brl(c.total)} × ${tx}`,v:c.imp});
+  E.push({i:'Margem da empresa',c:`preço ${brl(c.total)} − impostos ${brl(c.imp)} − custo ${brl(c.base)} (${c.margemReal.toFixed(1).replace('.',',')}% do preço)`,v:c.lucro});
+  return E}
 function renderMotorista(o,c){
   const rota=o.origem.cidade&&o.destino.cidade?`${esc(o.origem.cidade)}/${o.origem.uf} → ${esc(o.destino.cidade)}/${o.destino.uf}`:'origem e destino não preenchidos';
   $('resumoViagem').innerHTML=`<strong>${rota}</strong> · ${o.km?o.km.toLocaleString('pt-BR')+' km':'km não informado'} · ${o.veic?esc(o.veic.nome)+' ('+o.veic.eixos+' eixos)':'veículo não escolhido'} · ${esc(normTipo(o.tipoCarga))}${o.peso?' · '+o.peso.toLocaleString('pt-BR')+' kg':''}
@@ -1124,7 +1136,7 @@ function renderMotorista(o,c){
     `<p class="mc"><span>Soma</span><b></b><small>${soma.map(m=>brl(m.v)).join(' + ')||'—'}</small></p>`+
     L(`<strong>Total ao ${c.frac?'parceiro':'motorista'}</strong>`,'<strong>'+brl(tot)+'</strong>','sep')+
     (c.frac?'':L(`Adiantamento (${o.mot.adiant}% + vale-pedágio)`,brl(adiant))+L('Saldo na entrega',brl(tot-adiant)))+
-    L('Frete do cliente',brl(c.total),'sep')+L('Margem da empresa',`${brl(c.lucro)} (${c.margemReal.toFixed(1).replace('.',',')}%)`);
+    '<h4 style="margin-top:14px">Por conta da empresa</h4>'+memoriaEmpresa(o,c).map(m=>`<p class="mc"><span>${/^(Preço|Margem)/.test(m.i)?'<strong>'+esc(m.i)+'</strong>':esc(m.i)}</span><b>${brl(m.v)}</b><small>${esc(m.c)}</small></p>`).join('');
   const av=c.avisos.filter(a=>/piso/i.test(a[1]));
   if(['Aprovado','Em coleta','Em trânsito','Entregue'].includes(normStatus(o.status))&&!c.frac&&(!o.mot.nome||!o.mot.rntrc))av.push(['warn','Frete aprovado: preencha o motorista e o RNTRC antes da coleta.']);
   $('avisosM').innerHTML=av.map(([t,m])=>`<div class="msg ${t}">${esc(m)}</div>`).join('');
