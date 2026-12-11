@@ -252,9 +252,9 @@ header .conta{display:flex;align-items:center;gap:8px}
     <p class="muted" id="cargaDica" style="margin:10px 0"></p>
     <div id="blocoMedidas">
     <div class="grid g4">
-      <label>Comprimento (cm)<input id="mdC" type="number" min="0" inputmode="decimal"></label>
-      <label>Largura (cm)<input id="mdL" type="number" min="0" inputmode="decimal"></label>
-      <label>Altura (cm)<input id="mdA" type="number" min="0" inputmode="decimal"></label>
+      <label>Comprimento (m)<input id="mdC" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Ex.: 1,20"></label>
+      <label>Largura (m)<input id="mdL" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Ex.: 1,00"></label>
+      <label>Altura (m)<input id="mdA" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Ex.: 1,50"></label>
       <label>Quantidade de volumes<input id="mdQ" type="number" min="0" step="1" inputmode="numeric"></label>
     </div>
     <label class="chk" style="margin-top:8px"><input type="checkbox" id="mdEmp" checked> Os volumes podem ser empilhados</label>
@@ -265,7 +265,7 @@ header .conta{display:flex;align-items:center;gap:8px}
       <label>Valor da nota fiscal (R$)<input id="valorMerc" type="number" min="0" step="0.01" value="0"></label>
     </div>
     <div id="mdRes"></div>
-    <p class="muted so-medidas" style="margin-top:8px">Um palete PBR tem 120 × 100 cm. Com as medidas, o sistema confere se cada volume cabe no veículo e quanto chão ocupa.</p>
+    <p class="muted so-medidas" style="margin-top:8px">Um palete PBR tem 1,20 × 1,00 m. Com as medidas, o sistema confere se cada volume cabe no veículo e quanto chão ocupa.</p>
     <div id="autoInfo" style="margin-top:10px"></div>
    </div>
 
@@ -1008,8 +1008,10 @@ function dimV(v){const aberta=['aberta','prancha'].includes(v.carroceria),p=x=>S
     comp=irm.length?Math.max(...irm.map(x=>num(x.comp))):0}
   return{comp,larg:num(v.larg)||(aberta?2.45:0),alt:num(v.alt)||(aberta?4.4-ALT_PISO:0)}}
 const m3V=v=>{const d=dimV(v);return d.comp&&d.larg&&d.alt?(num(v.caixas)||1)*d.comp*d.larg*d.alt:num(v.m3)};
-const cubMedidas=()=>{const m=['mdC','mdL','mdA','mdQ'].map(x=>num($(x).value));return m[0]&&m[1]&&m[2]?Math.round(m[0]*m[1]*m[2]*(m[3]||1)/1e4)/100:0};
-function cargaForm(){const c=num($('mdC').value)/100,l=num($('mdL').value)/100,a=num($('mdA').value)/100;
+const cubMedidas=()=>{const m=['mdC','mdL','mdA','mdQ'].map(x=>num($(x).value));return m[0]&&m[1]&&m[2]?Math.round(m[0]*m[1]*m[2]*(m[3]||1)*100)/100:0}; // medidas em metros
+const m2=x=>num(x).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const medM=m=>{const k=m&&m.un==='m'?1:100;return m?{c:num(m.c)/k,l:num(m.l)/k,a:num(m.a)/k}:{c:0,l:0,a:0}}; // fretes salvos antes de 11/12/2026 guardaram em cm
+function cargaForm(){const c=num($('mdC').value),l=num($('mdL').value),a=num($('mdA').value);
   return{peso:num($('peso').value),vol:num($('volume').value),peca:c&&l&&a?[c,l,a]:null,qtd:num($('mdQ').value)||1,empilha:$('mdEmp').checked,tipo:$('tipoCarga').value}}
 const n1=x=>(Math.round(x*100)/100).toLocaleString('pt-BR');
 function naoCabe(v,c){const M=[];
@@ -1108,7 +1110,7 @@ function lerForm(){
    destino:{cep:$('dCep').value,uf:$('dUf').value,cidade:$('dCidade').value.trim(),end:$('dEnd').value.trim()},
    km:num($('km').value),idaVolta:false,pedagio:num($('pedagio').value),
    modalidade:$('modalidade').value,tipoCarga:$('tipoCarga').value,tipoUI:atual.tipoUI||null,retVazio:$('retVazio').checked,volumes:num($('volumes').value)||num($('mdQ').value),volume:num($('volume').value),adic:atual.adic.map(x=>({...x})),rota:atual.rota,
-   carga:$('carga').value.trim(),peso:num($('peso').value),valorMerc:num($('valorMerc').value),medidas:{c:num($('mdC').value),l:num($('mdL').value),a:num($('mdA').value),q:num($('mdQ').value),emp:$('mdEmp').checked},riscos:atual.riscos||null,veicManual:!!atual.veicManual,modManual:!!atual.modManual,
+   carga:$('carga').value.trim(),peso:num($('peso').value),valorMerc:num($('valorMerc').value),medidas:{c:num($('mdC').value),l:num($('mdL').value),a:num($('mdA').value),un:'m',q:num($('mdQ').value),emp:$('mdEmp').checked},riscos:atual.riscos||null,veicManual:!!atual.veicManual,modManual:!!atual.modManual,
    veic,dias:0,freteTerc:atual.freteManual?num($('freteTerc').value):null,pedManual:!!atual.pedManual,rotas:atual.rotas||null,rotaIdx:atual.rotaIdx??null,rotaManual:!!atual.rotaManual,recebido:!!atual.recebido,pagoMot:!!atual.pagoMot,
    mot:{nome:$('mNome').value.trim(),doc:$('mDoc').value.trim(),tel:$('mTel').value.trim(),rntrc:$('mRntrc').value.trim(),placa:$('mPlaca').value.trim(),placa2:$('mPlaca2').value.trim(),ciot:$('mCiot').value.trim(),coleta:$('mColeta').value,obs:$('mObs').value.trim(),adiant:num($('mAdiant').value),formaPag:$('mFormaPag').value},prazo:$('prazo').value.trim()||($('prazo').placeholder.startsWith('cerca')?$('prazo').placeholder:''),itens:atual.itens.map(x=>({...x})),
    margem:num($('margem').value),desconto:num($('desconto').value),validade:num($('validade').value)||15,
@@ -1324,7 +1326,7 @@ function montarOrdem(o){
    <tr><td><strong>Veículo:</strong> ${o.veic?esc(o.veic.nome)+' ('+o.veic.eixos+' eixos)':'—'} · <strong>Placas:</strong> ${esc([m.placa,m.placa2].filter(Boolean).join(' / ')||'—')}</td><td><strong>CIOT:</strong> ${esc(m.ciot||'—')}</td></tr></table>
   <h3>Viagem</h3><table><tr><td style="width:50%"><strong>Coleta:</strong> ${esc(o.origem.cidade)}/${o.origem.uf}${o.origem.end?' — '+esc(o.origem.end):''}${o.origem.cep?' · CEP '+esc(o.origem.cep):''}</td>
    <td><strong>Entrega:</strong> ${esc(o.destino.cidade)}/${o.destino.uf}${o.destino.end?' — '+esc(o.destino.end):''}${o.destino.cep?' · CEP '+esc(o.destino.cep):''}</td></tr>
-   <tr><td><strong>Carga:</strong> ${esc(normTipo(o.tipoCarga))}${o.carga?' — '+esc(o.carga):''}${o.volumes?' · '+o.volumes+' volume(s)':''}${o.peso?' · '+o.peso.toLocaleString('pt-BR')+' kg':''}${o.volume?' · '+String(o.volume).replace('.',',')+' m³':''}${o.medidas&&o.medidas.c&&o.medidas.l&&o.medidas.a?`<br>${o.medidas.q||1} volume(s) de ${o.medidas.c} × ${o.medidas.l} × ${o.medidas.a} cm · ${o.medidas.emp===false?'<strong>NÃO empilhar</strong>':'pode empilhar'}`:''}${o.veic?.carroceria?'<br>Carroceria: '+(CARROC[o.veic.carroceria]||o.veic.carroceria):''}</td><td><strong>Distância:</strong> ${o.km.toLocaleString('pt-BR')} km${o.valorMerc?' · <strong>Valor da carga:</strong> '+brl(o.valorMerc):''}</td></tr></table>
+   <tr><td><strong>Carga:</strong> ${esc(normTipo(o.tipoCarga))}${o.carga?' — '+esc(o.carga):''}${o.volumes?' · '+o.volumes+' volume(s)':''}${o.peso?' · '+o.peso.toLocaleString('pt-BR')+' kg':''}${o.volume?' · '+String(o.volume).replace('.',',')+' m³':''}${o.medidas&&o.medidas.c&&o.medidas.l&&o.medidas.a?`<br>${o.medidas.q||1} volume(s) de ${m2(medM(o.medidas).c)} × ${m2(medM(o.medidas).l)} × ${m2(medM(o.medidas).a)} m · ${o.medidas.emp===false?'<strong>NÃO empilhar</strong>':'pode empilhar'}`:''}${o.veic?.carroceria?'<br>Carroceria: '+(CARROC[o.veic.carroceria]||o.veic.carroceria):''}</td><td><strong>Distância:</strong> ${o.km.toLocaleString('pt-BR')} km${o.valorMerc?' · <strong>Valor da carga:</strong> '+brl(o.valorMerc):''}</td></tr></table>
   <h3>Valores</h3><table><thead><tr><th>Descrição</th><th class="n">Valor</th></tr></thead><tbody>${linhas.map(l=>`<tr><td>${l[0]}</td><td class="n">${brl(l[1])}</td></tr>`).join('')}</tbody></table>
   <div class="total">TOTAL AO MOTORISTA: ${brl(tot)}</div>
   <h3>Pagamento</h3><div class="box">Forma: ${esc(m.formaPag||'—')}<br>${c.frac?'':`Adiantamento na saída: <strong>${brl(adiant)}</strong> (${m.adiant||0}% do frete + vale-pedágio) · Saldo na entrega: <strong>${brl(tot-adiant)}</strong>, mediante comprovante de entrega assinado.<br>`}
@@ -1511,7 +1513,7 @@ function carregar(o,copia){
   set('km',o.km);set('pedagio',o.pedagio);set('carga',o.carga);set('peso',o.peso||'');set('modalidade',o.modalidade||'lotacao');set('tipoCarga',normTipo(o.tipoCarga));atual.tipoUI=o.tipoUI||null;sincTipoUI();$('retVazio').checked=!!o.retVazio;set('volumes',o.volumes||'');set('volume',o.volume||'');aplicarModalidade();renderAdic();set('valorMerc',o.valorMerc);
   preencherSelects();set('veiculo',db.veiculos.some(v=>v.id===o.veic?.id)?o.veic.id:'');
   set('prazo',o.prazo);set('freteTerc',o.freteTerc??'');
-  {const m=o.medidas||{};set('mdC',m.c||'');set('mdL',m.l||'');set('mdA',m.a||'');set('mdQ',m.q||'');$('mdEmp').checked=m.emp!==false;atual.riscos=o.riscos||null;const vm=cubMedidas();atual.volManual=!!o.volume&&(!vm||Math.abs(vm-o.volume)>0.01);renderCub()}
+  {const m=o.medidas||{},mm=medM(o.medidas);set('mdC',mm.c||'');set('mdL',mm.l||'');set('mdA',mm.a||'');set('mdQ',m.q||'');$('mdEmp').checked=m.emp!==false;atual.riscos=o.riscos||null;const vm=cubMedidas();atual.volManual=!!o.volume&&(!vm||Math.abs(vm-o.volume)>0.01);renderCub()}
   const m=o.mot||{};set('mNome',copia?'':m.nome);set('mDoc',copia?'':m.doc);set('mTel',copia?'':m.tel);set('mRntrc',copia?'':m.rntrc);set('mPlaca',copia?'':m.placa);set('mPlaca2',copia?'':m.placa2);set('mCiot',copia?'':m.ciot);set('mColeta',copia?'':m.coleta);set('mObs',m.obs);set('mAdiant',m.adiant??50);if(m.formaPag)set('mFormaPag',m.formaPag);set('margem',o.margem);set('desconto',o.desconto);set('validade',o.validade);
   set('status',copia?'Orçamento':normStatus(o.status));set('pagamento',o.pagamento);set('obs',o.obs);
   $('tituloOrc').textContent=copia?'Novo frete (cópia de '+o.numero+')':'Frete '+o.numero;$('tituloM').textContent=copia?'Frete do motorista':'Frete do motorista — '+o.numero;
