@@ -1938,18 +1938,18 @@ function nuvemIniciar(){ses=lerSes();
   nuvemSincronizar()}
 
 /* ================= INÍCIO ================= */
-// FIM DO MODO TESTE (11/12/2026): na 1ª abertura com login, o que foi feito no teste fica guardado
-// à parte neste navegador (chave orc_transp_teste_copia) e NÃO sobe para o banco de verdade.
-(function separarTeste(){const M='orc_teste_separado';if(localStorage.getItem(M))return;
-  const d=localStorage.getItem(KEY);if(d)localStorage.setItem('orc_transp_teste_copia',d);
-  localStorage.removeItem(KEY_PEND);db.orcamentos=[];localStorage.setItem(KEY,JSON.stringify(db));
-  localStorage.setItem(M,'1');avisoBackup()})();
+// SEM LOGIN (pedido do Kelvin, 11/12/2026): sem banco; os dados ficam só neste navegador.
+// Quem abriu a versão com login teve a lista guardada à parte: devolve uma vez.
+(function voltarSemLogin(){if(!localStorage.getItem('orc_teste_separado'))return;
+  try{const x=JSON.parse(localStorage.getItem('orc_transp_teste_copia')||'null');
+    if(x&&x.orcamentos&&x.orcamentos.length&&!db.orcamentos.length){db.orcamentos=x.orcamentos;db.seq=Math.max(db.seq||0,x.seq||0);localStorage.setItem(KEY,JSON.stringify(db))}}catch(e){}
+  localStorage.removeItem('orc_teste_separado');avisoBackup()})();
 $('status').innerHTML=STATUS.map(x=>`<option>${x}</option>`).join('');
 $('filtroStatus').innerHTML='<option value="">Todos os status</option>'+STATUS.map(x=>`<option>${x}</option>`).join('');
 $('tipoCarga').innerHTML=Object.keys(ANTT.tabela).map(t=>`<option>${esc(t)}</option>`).join('');
 renderEmp();preencherSelects();novoOrc();
 pedagiosDoBanco();
-nuvemIniciar();
+estadoNuvem('💾 Sem login · dados salvos só neste navegador','');
 </script>
 </body>
 </html>
