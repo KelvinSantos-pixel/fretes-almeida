@@ -32,7 +32,7 @@ main{max-width:1260px;margin:0 auto;padding:28px 24px 60px}
 label{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;color:var(--mut)}
 label.chk{flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-weight:500}
 input,select,textarea{font:600 15px var(--text);color:var(--ink);padding:11px 14px;border:1.5px solid var(--bd);border-radius:var(--r-in);background:#fff;width:100%;transition:.15s}
-input::placeholder{color:#9aa39e;font-weight:500}
+input::placeholder{color:#66706b;font-weight:500}
 input[type=checkbox]{width:18px;height:18px;accent-color:var(--pri)}
 input:focus,select:focus,textarea:focus{outline:none;border-color:var(--pri);box-shadow:0 0 0 4px var(--pri-soft)}
 button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
@@ -86,6 +86,7 @@ td input,td select{padding:7px 10px;font-size:14px;border-radius:10px}
 .muted{color:var(--mut);font-size:13px;font-weight:500}
 .pill{display:inline-block;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:700;background:var(--sand)}
 .hide{display:none!important}
+#blocoMedidas.off .grid,#blocoMedidas.off label.chk{opacity:.45}#blocoMedidas.off input{cursor:not-allowed}
 .tipos{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:8px;margin:2px 0 8px}
 .tipos label{flex-direction:row;align-items:flex-start;gap:10px;border:1.5px solid #d9dccf;border-radius:var(--r-in);padding:10px 12px;cursor:pointer;background:#fff;color:var(--ink);font-size:14px;position:relative}
 .tipos label .ic{font-size:20px;line-height:1}
@@ -262,13 +263,10 @@ header .conta{display:flex;align-items:center;gap:8px}
 
    <div class="card">
     <h2><span class="num">2</span>A carga</h2>
-    <p class="muted" style="margin:-6px 0 8px"><b>O que vai ser transportado?</b> Isso escolhe o tipo de caminhão e a tabela do piso ANTT.</p>
-    <div class="tipos" id="tiposCarga" role="radiogroup" aria-label="Tipo de carga"></div>
-    <select id="tipoCarga" class="hide" aria-hidden="true" tabindex="-1"></select>
-    <label class="chk" id="tpPerigosaL"><input type="checkbox" id="tpPerigosa"> É produto perigoso (inflamável, químico, tóxico; tem número ONU)</label>
-    <p class="muted" id="cargaDica" style="margin:10px 0"></p>
-    <label id="subLoteL" class="hide" style="max-width:360px;margin-bottom:10px">Que tipo de peça?<select id="subLote"></select></label>
+    <!-- dados da carga primeiro; o tipo vem logo abaixo e o caminhão sugerido fecha a etapa -->
     <div id="blocoMedidas">
+    <p class="muted" id="dicaMedidas" style="margin:-6px 0 8px"><b>Medidas de cada volume</b> (caixa, palete, peça). A cubagem sai sozinha e o sistema confere se cabe no caminhão. Um palete PBR tem 1,20 × 1,00 m.</p>
+    <p class="muted hide" id="semMedidas" style="margin:-6px 0 8px">Este tipo de carga não usa medidas: informe só o peso.</p>
     <div class="grid g4">
       <label>Comprimento (m)<input id="mdC" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Ex.: 1,20"></label>
       <label>Largura (m)<input id="mdL" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Ex.: 1,00"></label>
@@ -283,8 +281,13 @@ header .conta{display:flex;align-items:center;gap:8px}
       <label>Valor da nota fiscal (R$)<input id="valorMerc" type="number" min="0" step="0.01" value="0"></label>
     </div>
     <div id="mdRes"></div>
-    <p class="muted so-medidas" style="margin-top:8px">Um palete PBR tem 1,20 × 1,00 m. Com as medidas, o sistema confere se cada volume cabe no veículo e quanto chão ocupa.</p>
-    <div id="autoInfo" style="margin-top:10px"></div>
+    <p class="muted" style="margin:24px 0 8px"><b>O que vai ser transportado?</b> Isso escolhe o tipo de caminhão e a tabela do piso ANTT.</p>
+    <div class="tipos" id="tiposCarga" role="radiogroup" aria-label="Tipo de carga"></div>
+    <select id="tipoCarga" class="hide" aria-hidden="true" tabindex="-1"></select>
+    <label class="chk" id="tpPerigosaL"><input type="checkbox" id="tpPerigosa"> É produto perigoso (inflamável, químico, tóxico; tem número ONU)</label>
+    <p class="muted" id="cargaDica" style="margin:8px 0"></p>
+    <label id="subLoteL" class="hide" style="max-width:360px;margin-bottom:8px">Que tipo de peça?<select id="subLote"></select></label>
+    <div id="autoInfo" style="margin-top:16px"></div>
    </div>
 
    <div class="card">
@@ -1575,11 +1578,11 @@ $('modalidade').onchange=()=>{atual.modManual=true;aplicarModalidade();atualizar
 // TIPO DE CARGA em linguagem simples → tipo da tabela ANTT (Res. 5.867, Anexo II). Decide carroceria, piso, medidas e se pode ir fracionada.
 const TIPOS_UI=[
   {k:'geral',ic:'📦',t:'Caixas, paletes e sacaria',d:'produto embalado',antt:'Carga Geral',per:'Perigosa (carga geral)',med:1,
-   dica:'Medidas de cada volume (caixa, palete, peça). A cubagem sai sozinha.'},
+   dica:'Carga embalada: vai em baú ou sider, e carga seca quando a peça pede.'},
   {k:'lote',ic:'🪵',t:'Chapas, bobinas, tanques, tratores',d:'peças soltas, madeira, máquinas',antt:'Neogranel',per:'Perigosa (carga geral)',med:1,
    dica:'Escolha o tipo de peça e informe as medidas de cada uma. Vai em carga seca (carreta aberta) ou sider; prancha só quando a peça é alta demais.'},
   {k:'frio',ic:'❄️',t:'Refrigerada ou congelada',d:'alimento, remédio, carne',antt:'Frigorificada ou Aquecida',per:'Perigosa (frigorificada ou aquecida)',med:1,
-   dica:'Medidas de cada volume. Vai em baú frigorífico, com a temperatura controlada.'},
+   dica:'Vai em baú frigorífico, com a temperatura controlada.'},
   {k:'granel',ic:'🌾',t:'Grãos, farelo, areia, minério',d:'a granel, sem embalagem',antt:'Granel sólido',per:'Perigosa (granel sólido)',med:0,
    dica:'Carga a granel: informe só o peso. Vai em graneleiro ou basculante, sempre em caminhão só para ela.'},
   {k:'liquido',ic:'🛢️',t:'Líquido em tanque',d:'leite, óleo, combustível',antt:'Granel líquido',per:'Perigosa (granel líquido)',med:0,
@@ -1597,7 +1600,9 @@ $('tiposCarga').innerHTML=TIPOS_UI.map(x=>`<label><input type="radio" name="tpC"
 function sincTipoUI(){const{T,per}=tipoUIde($('tipoCarga').value);
   const r=document.querySelector(`#tiposCarga input[value="${T.k}"]`);if(r&&!r.checked)r.checked=true;
   $('tpPerigosa').checked=per;$('tpPerigosaL').classList.toggle('hide',!T.per);
-  $('blocoMedidas').classList.toggle('hide',!T.med);document.querySelectorAll('.so-medidas').forEach(e=>e.classList.toggle('hide',!T.med));
+  // granel, líquido, gás e contêiner não usam medidas: o bloco fica no lugar, apagado, para os cartões de tipo não pularem sob o mouse
+  const bm=$('blocoMedidas');bm.classList.toggle('off',!T.med);bm.querySelectorAll('input').forEach(i=>i.disabled=!T.med);
+  $('dicaMedidas').classList.toggle('hide',!T.med);$('semMedidas').classList.toggle('hide',!!T.med);
   $('cargaDica').textContent=T.dica;$('subLoteL').classList.toggle('hide',T.k!=='lote')}
 $('subLote').innerHTML=Object.entries(SUB_LOTE).map(([k,x])=>`<option value="${k}">${x.t}</option>`).join('');
 $('subLote').onchange=()=>{atual.veicManual=false;autoLogistica();atualizar()};
@@ -1605,8 +1610,10 @@ function escolherTipo(){const k=(document.querySelector('#tiposCarga input:check
   const antes=$('tipoCarga').value,novo=$('tpPerigosa').checked&&T.per?T.per:T.antt;atual.tipoUI=k;
   if(!T.med&&['mdC','mdL','mdA','mdQ'].some(x=>$(x).value)){['mdC','mdL','mdA','mdQ'].forEach(x=>$(x).value='');if(!atual.volManual)$('volume').value=''} // granel/contêiner não usa medidas de volume
   if(/onteinerizada/.test(novo)!==/onteinerizada/.test(antes))$('retVazio').checked=/onteinerizada/.test(novo); // contêiner: retorno vazio obrigatório
+  const y0=$('tiposCarga').getBoundingClientRect().top; // os dados da carga ficam acima: o que muda lá não pode tirar o cartão de baixo do mouse
   $('tipoCarga').value=novo;sincTipoUI();
-  $('tipoCarga').dispatchEvent(new Event('input',{bubbles:true}));$('tipoCarga').dispatchEvent(new Event('change'))}
+  $('tipoCarga').dispatchEvent(new Event('input',{bubbles:true}));$('tipoCarga').dispatchEvent(new Event('change'));
+  const dy=$('tiposCarga').getBoundingClientRect().top-y0;if(Math.abs(dy)>1)scrollBy(0,dy)}
 $('tiposCarga').addEventListener('change',escolherTipo);$('tpPerigosa').addEventListener('change',escolherTipo);
 $('tipoCarga').onchange=()=>{const t=$('tipoCarga').value;if(ehPerigosa(t))marcarAdic('perigosa',1);sincTipoUI();atualizar()};
 $('retVazio').onchange=atualizar;
